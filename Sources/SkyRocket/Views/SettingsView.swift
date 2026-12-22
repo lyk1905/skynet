@@ -25,69 +25,17 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Connection") {
-                Toggle("Connect On-Demand", isOn: $store.settings.onDemandEnabled)
-                    .onChange(of: store.settings.onDemandEnabled) { _, _ in store.save() }
-
                 Toggle("Auto-Connect on Launch", isOn: $store.settings.autoConnect)
                     .onChange(of: store.settings.autoConnect) { _, _ in store.save() }
 
-                Picker("Default Scene", selection: $store.settings.activeScene) {
-                    ForEach(ScenePreset.allCases) { preset in
-                        Text(preset.rawValue).tag(preset)
-                    }
-                }
-                .onChange(of: store.settings.activeScene) { _, _ in store.save() }
+                Text("DNS over HTTPS via the selected proxy. Changes take effect on reconnect.")
+                    .font(.caption)
+                TextField("HTTPS resolver URL", text: $store.settings.dnsConfig.dohURL)
+                    .textFieldStyle(.roundedBorder)
+                    .onChange(of: store.settings.dnsConfig.dohURL) { _, _ in store.save() }
             }
 
-            Section("Local Proxy Ports") {
-                HStack {
-                    Text("HTTP Proxy Port")
-                    Spacer()
-                    TextField("8080", value: $store.settings.localHTTPPort, format: .number.grouping(.never))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 90)
-                        .font(.body.monospacedDigit())
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .onChange(of: store.settings.localHTTPPort) { _, newValue in
-                            if (1024...65535).contains(newValue) { store.save() }
-                        }
-                }
-
-                HStack {
-                    Text("SOCKS5 Proxy Port")
-                    Spacer()
-                    TextField("1080", value: $store.settings.localSOCKS5Port, format: .number.grouping(.never))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 90)
-                        .font(.body.monospacedDigit())
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .onChange(of: store.settings.localSOCKS5Port) { _, newValue in
-                            if (1024...65535).contains(newValue) { store.save() }
-                        }
-                }
-            }
-
-            Section("Latency Testing") {
-                Picker("Method", selection: $store.settings.latencyTestMethod) {
-                    ForEach(LatencyTestMethod.allCases) { method in
-                        Text(method.rawValue).tag(method)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: store.settings.latencyTestMethod) { _, _ in store.save() }
-
-                TextField("HTTP Test URL", text: $store.settings.latencyTestURL)
-                    .font(.caption.monospaced())
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    #endif
-                    .onChange(of: store.settings.latencyTestURL) { _, _ in store.save() }
-
+            Section("TCP latency to proxy · not a forwarding check") {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Timeout")
@@ -130,6 +78,7 @@ struct SettingsView: View {
                 } label: {
                     Label("Import JSON or .conf", systemImage: "square.and.arrow.down")
                 }
+                .disabled(store.connectionState.isActive || store.changingConnection)
 
                 if let feedbackMessage {
                     Text(feedbackMessage)
@@ -149,11 +98,11 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text("v1.0.0")
+                    Text("v1.1.0")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
-                LabeledContent("Tunnel Engine", value: store.engineMode.rawValue)
+                LabeledContent("Tunnel Engine", value: "System Packet Tunnel")
                 LabeledContent("Nodes / Rules", value: "\(store.nodes.count) nodes · \(store.rules.count) rules")
             }
         }

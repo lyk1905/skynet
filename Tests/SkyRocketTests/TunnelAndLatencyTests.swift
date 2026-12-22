@@ -3,30 +3,16 @@ import Network
 @testable import SkyRocketCore
 
 final class TunnelAndLatencyTests: XCTestCase {
-    private actor MockTunnelController: TunnelControlling {
-        var startCount = 0
-        var stopCount = 0
-        var updateCount = 0
-        var lastPayload: TunnelConfigurationPayload?
-        var shouldFailStart = false
-
-        func start(configuration: TunnelConfigurationPayload) async throws -> TunnelEngineMode {
-            startCount += 1
-            lastPayload = configuration
-            if shouldFailStart {
-                throw ProxyURIError.invalidFormat("Simulated start failure")
-            }
-            return .localSimulated
-        }
-
-        func stop() async {
-            stopCount += 1
-        }
-
-        func updateConfiguration(_ configuration: TunnelConfigurationPayload) async {
-            updateCount += 1
-            lastPayload = configuration
-        }
+    @MainActor
+    private final class MockTunnelController: TunnelControlling {
+        var state: ConnectionState = .disconnected
+        var connectedDate: Date? = Date()
+        var failure: TunnelFailure?
+        var data: Data?
+        func restore() async throws {}
+        func start(configuration: TunnelConfigurationPayload) async throws {}
+        func stop() async { state = .disconnected }
+        func snapshot(_ completion: @escaping @MainActor (Data?) -> Void) { completion(data) }
     }
 
     private struct MockLatencyTester: LatencyTesting {
@@ -42,48 +28,72 @@ final class TunnelAndLatencyTests: XCTestCase {
     }
 
     @MainActor
-    func testConnectionStateTransitionsAndLiveUpdates() async {
+    func testStartReturnIsNotConnectionAndOnlyProviderDataIsDisplayed() async {
         let mockTunnel = MockTunnelController()
-        let store = SkyRocketStore(
-            storageURL: nil,
-            tunnelController: mockTunnel,
-            telemetryIntervalNanos: 50_000_000
-        )
-
-        XCTAssertEqual(store.connectionState, .disconnected)
-
+        let store = SkyRocketStore(storageURL: nil, tunnelController: mockTunnel)
+        store.addNode(ProxyNode(name: "Local", protocolType: .socks5, host: "127.0.0.1", port: 1080))
+        await store.connect()
+        XCTAssertEqual(store.connectionState, .failed)
+        mockTunnel.state = .connected
         await store.connect()
         XCTAssertEqual(store.connectionState, .connected)
-        XCTAssertEqual(store.engineMode, .localSimulated)
-        XCTAssertNotNil(store.connectedSince)
-        let starts = await mockTunnel.startCount
-        XCTAssertEqual(starts, 1)
-
-        // Switching routing mode while connected pushes a live configuration update
-        store.setRoutingMode(.direct)
-        try? await Task.sleep(nanoseconds: 80_000_000)
-        let updates = await mockTunnel.updateCount
-        XCTAssertGreaterThanOrEqual(updates, 1)
-
-        // Record evaluated connection log
-        let log = store.recordEvaluatedConnection(host: "api.github.com")
-        XCTAssertEqual(log.policy, .direct)
-        XCTAssertEqual(store.connectionLogs.first?.targetHost, "api.github.com")
-
-        // Disconnect transitions cleanly back to disconnected
+        XCTAssertEqual(store.connectedSince, mockTunnel.connectedDate)
+        _ = store.evaluateRule(for: "example.org")
+        XCTAssertEqual(store.trafficStats, TrafficStats())
+        XCTAssertTrue(store.connectionLogs.isEmpty)
+        mockTunnel.data = Data("""
+        {"Active":0,"Total":1,"Blocked":0,"Up":42,"Down":200,
+        "Recent":[{"ID":1,"Transport":"TCP","Port":443,"Started":123,"Up":42,"Down":200}]}
+        """.utf8)
+        store.refreshTunnel()
+        XCTAssertEqual(store.connectionLogs.first?.down, 200)
+        store.clearLogs()
+        store.refreshTunnel()
+        XCTAssertTrue(store.connectionLogs.isEmpty)
+        XCTAssertEqual(store.trafficStats.totalUploadBytes, 42)
+        XCTAssertEqual(store.trafficStats.totalRequests, 1)
+        XCTAssertEqual(store.trafficStats.downloadBytesPerSec, 0)
+        mockTunnel.state = .disconnected
+        mockTunnel.failure = .unavailable
+        store.refreshTunnel()
+        XCTAssertEqual(store.connectionState, .failed)
+        XCTAssertEqual(store.lastErrorMessage, TunnelFailure.unavailable.localizedDescription)
+        mockTunnel.failure = nil
+        mockTunnel.state = .connected
+        store.refreshTunnel()
         await store.disconnect()
         XCTAssertEqual(store.connectionState, .disconnected)
         XCTAssertNil(store.connectedSince)
-        let stops = await mockTunnel.stopCount
-        XCTAssertEqual(stops, 1)
+    }
+
+    func testUnsupportedConfigurationsCannotBecomePlainTCP() throws {
+        let prefix = "vless://c2706412-9d30-4122-a519-633bd9ea121c@127.0.0.1:443?"
+        XCTAssertThrowsError(try ProxyURIParser.parse(prefix + "security=reality"))
+        XCTAssertThrowsError(try ProxyURIParser.parse(prefix + "security=tls&type=xhttp"))
+        let node = try ProxyURIParser.parse(prefix + "security=tls&flow=xtls-rprx-vision")
+        XCTAssertThrowsError(try PacketEngine(configuration: .init(node: node, dnsConfig: DNSConfig())))
+    }
+
+    @MainActor
+    func testMigrationRemovesOldExamplesButKeepsCustomNodes() throws {
+        let store = SkyRocketStore(storageURL: nil)
+        let old = ProxyNode(name: "Local SOCKS5 Loopback", protocolType: .socks5, host: "127.0.0.1", port: 1080)
+        let custom = ProxyNode(name: "Local", protocolType: .socks5, host: "127.0.0.1", port: 1080)
+        var backup = store.makeSnapshot()
+        backup.version = 1
+        backup.nodes = [old, custom]
+        backup.selectedNodeId = old.id
+        try store.importJSONBackup(ConfigParser.exportJSON(snapshot: backup))
+        XCTAssertEqual(store.nodes.map(\.id), [custom.id])
+        XCTAssertEqual(store.selectedNodeId, custom.id)
     }
 
     @MainActor
     func testConnectFailsGracefullyWithoutNodes() async {
         let mockTunnel = MockTunnelController()
         let store = SkyRocketStore(storageURL: nil, tunnelController: mockTunnel)
-        store.nodes.removeAll()
-        store.selectedNodeId = nil
+        XCTAssertTrue(store.nodes.isEmpty)
+        XCTAssertNil(store.selectedNodeId)
 
         await store.connect()
         XCTAssertEqual(store.connectionState, .failed)
@@ -97,6 +107,7 @@ final class TunnelAndLatencyTests: XCTestCase {
             latencyTester: MockLatencyTester(fixedStatus: .reachable(ms: 42))
         )
 
+        store.addNode(ProxyNode(name: "Local", protocolType: .socks5, host: "127.0.0.1", port: 1080))
         await store.testAllLatency()
         XCTAssertFalse(store.isTestingAllLatency)
         for node in store.nodes {

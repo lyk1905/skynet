@@ -35,6 +35,11 @@ struct ConfigView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
+                Picker("Preview only · VPN uses global proxy", selection: Binding(
+                    get: { store.routingMode }, set: { store.setRoutingMode($0) }
+                )) {
+                    ForEach(RoutingMode.allCases) { Text($0.rawValue).tag($0) }
+                }
                 ruleMatcherCard
 
                 Picker("View", selection: $subTab) {
@@ -116,7 +121,7 @@ struct ConfigView: View {
         SkyCard(padding: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Test Rule Match", systemImage: "magnifyingglass.circle")
+                    Label("Offline rule preview", systemImage: "magnifyingglass.circle")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                     if let result = testMatchResult {

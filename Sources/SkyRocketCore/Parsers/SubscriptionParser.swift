@@ -129,7 +129,9 @@ public enum SubscriptionParser {
             default: continue
             }
 
-            let method = kv["encrypt-method"] ?? kv["method"] ?? (positional.first ?? "aes-256-gcm")
+            guard kv["reality"] == nil, kv["reality-public-key"] == nil else { continue }
+            let fallback = proto == .vless ? "none" : (proto == .vmess ? "auto" : "")
+            let method = kv["encrypt-method"] ?? kv["method"] ?? positional.first ?? fallback
             let password = kv["password"] ?? (positional.count > 1 ? positional[1] : "")
             let username = kv["username"] ?? ""
             let uuid = kv["uuid"] ?? (proto == .vmess || proto == .vless ? (kv["username"] ?? password) : "")
@@ -137,7 +139,8 @@ public enum SubscriptionParser {
             let sni = kv["sni"] ?? ""
             let wsPath = kv["ws-path"] ?? ""
             let wsHost = kv["ws-host"] ?? ""
-            let network: TransportNetwork = (kv["ws"] == "true" || !wsPath.isEmpty) ? .ws : .tcp
+            let transport = kv["network"] ?? ((kv["ws"] == "true" || !wsPath.isEmpty) ? "ws" : "tcp")
+            guard let network = TransportNetwork(rawValue: transport) else { continue }
 
             nodes.append(
                 ProxyNode(
@@ -154,6 +157,8 @@ public enum SubscriptionParser {
                     sni: sni,
                     wsPath: wsPath,
                     wsHost: wsHost,
+                    flow: kv["flow"] ?? "",
+                    obfs: kv["plugin"] ?? kv["obfs"] ?? "",
                     groupName: groupName,
                     subscriptionId: subscriptionId
                 )
@@ -237,7 +242,10 @@ public enum SubscriptionParser {
 
             let name = map["name"] ?? "\(server):\(port)"
             let tls = map["tls"]?.lowercased() == "true" || proto == .trojan
-            let net = TransportNetwork(rawValue: (map["network"] ?? "tcp").lowercased()) ?? .tcp
+            guard map["reality-opts"] == nil, map["public-key"] == nil,
+                  let net = TransportNetwork(rawValue: (map["network"] ?? "tcp").lowercased()) else { return nil }
+            let ws = parseInlineYAMLMap((map["ws-opts"] ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "{}")))
+            let headers = parseInlineYAMLMap((ws["headers"] ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "{}")))
             return ProxyNode(
                 name: name,
                 protocolType: proto,
@@ -246,15 +254,16 @@ public enum SubscriptionParser {
                 username: map["username"] ?? "",
                 password: map["password"] ?? "",
                 uuid: map["uuid"] ?? "",
-                method: map["cipher"] ?? "auto",
+                method: map["cipher"] ?? (proto == .vless ? "none" : "auto"),
                 alterId: Int(map["alterId"] ?? "0") ?? 0,
                 network: net,
                 tls: tls,
                 sni: map["servername"] ?? map["sni"] ?? "",
-                wsPath: map["path"] ?? "",
-                wsHost: map["host"] ?? "",
+                wsPath: ws["path"] ?? map["path"] ?? "",
+                wsHost: headers["Host"] ?? map["Host"] ?? map["host"] ?? "",
                 allowInsecure: map["skip-cert-verify"]?.lowercased() == "true",
                 flow: map["flow"] ?? "",
+                obfs: map["plugin"] ?? "",
                 groupName: groupName,
                 subscriptionId: subscriptionId
             )

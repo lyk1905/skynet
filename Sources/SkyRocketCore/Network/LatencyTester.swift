@@ -26,15 +26,7 @@ public final class NetworkLatencyTester: LatencyTesting, @unchecked Sendable {
         case .tcp:
             return await testTCPHandshake(host: node.host, port: node.port, timeout: clampedTimeout)
         case .http:
-            // First verify TCP reachability to the proxy node itself, or fall back to direct HTTP test if loopback/http
-            let targetURLString: String
-            if node.protocolType == .http {
-                let scheme = node.tls ? "https" : "http"
-                targetURLString = "\(scheme)://\(node.host):\(node.port)"
-            } else {
-                targetURLString = testURL.isEmpty ? "https://www.gstatic.com/generate_204" : testURL
-            }
-            return await testHTTPHead(urlString: targetURLString, timeout: clampedTimeout)
+            return .failed("Only TCP reachability is supported")
         }
     }
 
@@ -96,32 +88,6 @@ public final class NetworkLatencyTester: LatencyTesting, @unchecked Sendable {
         }
     }
 
-    public func testHTTPHead(urlString: String, timeout: TimeInterval) async -> LatencyStatus {
-        guard let url = URL(string: urlString) else {
-            return .failed("Invalid URL")
-        }
-
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = timeout
-        config.timeoutIntervalForResource = timeout
-        config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        let session = URLSession(configuration: config)
-        defer { session.invalidateAndCancel() }
-
-        var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.httpMethod = "HEAD"
-
-        let start = CFAbsoluteTimeGetCurrent()
-        do {
-            _ = try await session.data(for: request)
-            let elapsedMs = max(1, Int((CFAbsoluteTimeGetCurrent() - start) * 1000))
-            return .reachable(ms: elapsedMs)
-        } catch let urlError as URLError where urlError.code == .timedOut {
-            return .timeout
-        } catch {
-            return .failed(error.localizedDescription)
-        }
-    }
 }
 
 private final class OnceContinuationGate: @unchecked Sendable {

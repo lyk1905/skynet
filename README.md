@@ -1,19 +1,38 @@
 # skynet
 
-基于 SwiftUI 的 iOS 17+ / macOS 14+ 客户端，可用于管理节点和订阅、测试延迟、编辑配置及验证分流规则。工程和共享 Scheme 沿用 `SkyRocket` 名称。
+SwiftUI 客户端，支持 iOS 17+ / macOS 14+。工程和共享 Scheme 仍叫 `SkyRocket`。软件不提供节点、订阅、签名或代理服务。
 
 ## 在 Xcode 中运行
 
-1. 在 Mac 上安装支持目标系统的 Xcode，直接打开仓库根目录的 `SkyRocket.xcodeproj`，无需先安装 XcodeGen。
-2. 选择 `SkyRocket` Scheme 和 iOS 模拟器或 **My Mac**，按 `⌘R` 运行。按 `⌘U` 运行 `SkyRocketTests` 单元测试。
-3. 在首页点击 **+**，选择 **Import URI / Batch Paste** 导入节点，或用 **Add Subscription URL** 添加订阅。内置节点仅为示例，不提供代理服务。
-4. 在配置页的 **Test Rule Match** 中输入域名或 IP，即可查看匹配的规则和策略，无需开启隧道。
+1. 解压后打开 `SkyRocket.xcodeproj`，选择 `SkyRocket`。发布的源码包附带由该版源码编出的 arm64 静态库（iPhone、模拟器、Mac），无需安装 XcodeGen 或 Go。直接克隆、变更引擎、构建其他架构或校验不符时需 Go 1.27.5+ 和 Go 模块下载权限。要强制从源码重建可移走 `Engine/Prebuilt`。修改 `project.yml` 后用 `xcodegen generate` 更新工程。
+2. 真机需具有 **Network Extensions / Packet Tunnel** 和 **App Groups** 授权的 Apple Developer 团队，免费 Personal Team 不足。Project → Build Settings → User-Defined：把 `SKY_APP_ID` 改为自己唯一的反向域名 ID（已有安装可沿用自己的 ID）。应用和扩展 Bundle ID 分别为该值和该值加 `.tunnel`；`SKY_APP_GROUP` 默认为 `group.` 加应用 ID，可替换为团队已注册的组。不要只修改某一个 target。
+3. 在 Xcode 为应用和扩展选择同一 Team，启用自动签名，确认两者的 Signing & Capabilities 都包含 Packet Tunnel 和同一 App Group，且两个描述文件均包含这些权限。在本机完成必要的团队注册或签名操作，勿分享账号、证书、密码或订阅地址。macOS 使用沙盒应用扩展，需相应的开发签名；此配置不提供 Developer ID 分发的 System Extension。
+4. 选择已开启开发者模式的 iPhone，按 `⌘R`。点 **+** 导入真实节点 URI、订阅或手动添加。选中节点后打开开关，允许系统添加 VPN。若此前安装过旧版，可先移除本应用旧的无效 VPN 配置。模拟器不支持系统隧道，连接时必须显示失败。
+5. Settings 可修改经代理访问的 HTTPS DNS 端点（默认 Cloudflare）。启动前通过所选节点完成一次有证书校验的 DoH 根域 NS 查询，成功后才安装 IPv4/IPv6 默认路由；每 60 秒复检，失败时停止隧道。节点无法访问解析器也会启动失败。状态以系统 VPN 为准；更换节点需断开重连。延迟测试仅检查到节点的 TCP 握手，不代表代理可用。
 
-仅在修改 `project.yml` 后需要用 XcodeGen 重新生成工程：在仓库根目录运行 `xcodegen generate`。
+## 转发范围与隐私
 
-## 真机调试与限制
+- `NEPacketTunnelFlow` 双向连接 tun2socks（MIT）与 gVisor（Apache-2.0）用户态协议栈，V2Fly（MIT）只有一个代理出站，无直连后备。版本锁定于 `Engine/go.mod` 和 `go.sum`；随应用附 `Engine-Licenses.txt`。
+- 支持 SOCKS5、HTTP/HTTPS CONNECT（可带用户名和密码）、Shadowsocks AEAD（aes-128-gcm、aes-256-gcm、chacha20-ietf-poly1305）、VMess AEAD（alterId=0，auto、aes-128-gcm 或 chacha20-poly1305）、VLESS（加密 none、TLS、无 flow）和 Trojan TLS。后三者支持 TCP/WS，含 SNI、WS Host 和路径。明文 SOCKS5/HTTP 不保护代理认证信息，仅用于可信网络。不要使用来历不明的节点。
+- 不支持 Reality、XTLS/Vision、gRPC、H2 传输、混淆插件、跳过证书校验。订阅解析为有限子集，不支持的格式可能无法导入；旧版导入可能已丢失参数，建议重新导入原始 URI。Config 只做离线规则预览和导出，VPN 始终全局代理，不执行 DIRECT、分流、场景、按需或本地端口监听。
+- 支持 TCP 和系统 DNS（隧道内转 DoH）。其他 UDP 仅提供 SS、VMess、VLESS、Trojan 的协议原生转发，要求服务器支持；SOCKS5 和 HTTP 节点阻止其他 UDP，可能影响 QUIC、游戏或音视频。非 TCP/UDP 不提供代理。系统保留流量受 Apple 策略约束；建立前和隧道退出后系统恢复正常联网，此应用不是断网保护开关。
+- Data 显示代理桥接处的载荷字节，按首次传送载荷的流计数，不等于 HTTP 请求数、运营商流量或远端已确认字节。失败尝试也可能有上行。仅保留最近 50 条的端口、协议、时间、序号和字节数；不记录站点、IP、请求正文、节点名或凭据。健康检查不计入。规则预览不生成流量记录。真实设备后台服务也会联网。
+- 完整配置和 JSON 备份含敏感信息，勿上传。应用沙盒保留节点和订阅；App Group 仅存本次连接配置和脱敏错误，VPN 偏好只引用会话 ID。应用主动断开后清除共享配置。配置文件受系统沙盒及文件权限保护，并非加密备份。
 
-- 连接 iPhone 并开启开发者模式。在 Xcode 的 **Signing & Capabilities** 中为应用、核心框架及隧道扩展选择自己的开发团队，配置自动签名和唯一的 Bundle ID。扩展 ID 应以应用 ID 为前缀，并与 `TunnelController.swift` 中的 `tunnelBundleIdentifier` 一致。
-- 模拟器使用本地模拟模式；系统隧道启动失败时也会回退到该模式。调试系统隧道需要支持 Network Extensions（Packet Tunnel）的开发团队和相应的签名授权。`SkyRocket.production.entitlements.example` 仅为配置示例。
-- **当前版本不转发系统流量。** `PacketTunnelProvider` 读取并统计数据包，但没有将它们转发给代理服务器。即使签名成功，启用系统隧道也可能中断网络连接。请勿依赖连接状态判断流量是否受到保护。
-- 本地状态默认保存在应用支持目录下的 `SkyRocket/state.json`。该文件和导出的 JSON 备份可能含有节点密码及订阅地址，请勿公开或提交到仓库。
+## 本地验证，不修改宿主网络
+
+用 Xcode `⌘U` 跑 Swift 测试；在 `Engine` 执行 `go test -race ./...`。以下命令使用两个终端，运行应用内 macOS 诊断入口，虚拟客户端通过原始 IP 分组进入同一转发引擎。只访问回环代理，`192.0.2.10:8080` 由测试代理映射到本地 HTTP 服务。
+
+```sh
+# 终端一
+python3 -u Tools/loopback.py socks5
+
+# 终端二
+xcodebuild -quiet -scheme SkyRocket -destination 'platform=macOS,arch=arm64' \
+  CODE_SIGNING_ALLOWED=NO -derivedDataPath .build build
+printf 'socks5://127.0.0.1:18081\n' | \
+  .build/Build/Products/Debug/SkyRocket.app/Contents/MacOS/SkyRocket \
+  --check-proxy http://192.0.2.10:8080/forward
+```
+
+核对服务端和客户端的响应标识及上下行字节数，确认两段空闲期没有新增流量，关闭后请求被拒绝。将服务模式改为 `reject` 测试拒绝，也可把两端的 `socks5` 改为 `http` 验证 CONNECT。诊断命令仅接受数字 IPv4 目标，输出响应片段，仅用于受控服务；它不验证真机授权、系统路由或后台稳定性。真机验收需另用实际签名和节点，在系统设置确认 VPN 状态、对比连接前后的出口及 Data，断开后确认恢复。

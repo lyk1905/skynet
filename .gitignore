@@ -2,3 +2,4 @@
 .DS_Store
 *.xcresult
 xcuserdata/
+Engine/Prebuilt/

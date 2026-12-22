@@ -27,5 +27,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).PacketTunnelProvider</string>
 	</dict>
+	<key>SkyAppGroup</key>
+	<string>$(SKY_APP_GROUP)</string>
 </dict>
 </plist>
