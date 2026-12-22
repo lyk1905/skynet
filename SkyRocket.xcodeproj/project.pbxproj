@@ -1,0 +1,946 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0AB8EEF125F69124121FB32D /* TelemetryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6BF23D548D3852E247F917B /* TelemetryModels.swift */; };
+		0D521A3FAB91BCC6B96FBFC5 /* SkyRocketCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; };
+		131B0C66AB361CEAEABCBB9D /* NodeSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0131D0A462BFF3064B90FCAD /* NodeSheets.swift */; };
+		167613DBF68AA2D9D69DA364 /* SkyRocket.production.entitlements.example in Resources */ = {isa = PBXBuildFile; fileRef = A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */; };
+		19A519E16C9505A848AB4956 /* SubscriptionParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C8483D9368A8E15C7CBE920 /* SubscriptionParser.swift */; };
+		1B45E165610BBA2439C2B848 /* SkyRocketStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB7EDFFABFD98F2E778B770 /* SkyRocketStore.swift */; };
+		2043798DD53BA212004C49EB /* RoutingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D47FBF99789FD1792F6FA3 /* RoutingModels.swift */; };
+		26C736790B8D4F004426D0DC /* ConfigAndStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543D11393D68CF1D201A4351 /* ConfigAndStoreTests.swift */; };
+		2DA8B7C29204E3BD14C2EA3B /* RuleEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3B5AD4061357300D7FCC175 /* RuleEngineTests.swift */; };
+		330C8D45CB12604B423E6D08 /* SkyRocketCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; };
+		3C776111F2FFBFF7391F5049 /* ThemeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE0E22EB29DA516B0E0F5BB /* ThemeComponents.swift */; };
+		44FDE74BC0278DF906BB1D4F /* TunnelAndLatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B8E6770C20CD60F13AD0FC /* TunnelAndLatencyTests.swift */; };
+		49328307E6FC52C90E45A272 /* RuleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689B373EC367560B024B99E6 /* RuleEngine.swift */; };
+		4D32A3B0471FF8CD21E9AB3D /* SkyRocketApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5643E6AC73A77E6AB3EF572B /* SkyRocketApp.swift */; };
+		4E5A73B52E7E9C7F2AF04CE3 /* TunnelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AE97A1838CAB5350CEDCF3A /* TunnelController.swift */; };
+		5CDDAB4BB0607AC7556181D4 /* DataView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9F368E035294B38E50995A /* DataView.swift */; };
+		6C164D1667ACEB5AB11560D8 /* ConfigView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36FD9BFC70510DD6C83FA83A /* ConfigView.swift */; };
+		70AA18BDC27D6B1B10D0893D /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B137E118A7C91116DA1EFD /* HomeView.swift */; };
+		7AABD55BD2636029379715E4 /* LatencyTester.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270D71EE7BD8824916C528EE /* LatencyTester.swift */; };
+		A406FDFBA89008CF4C4E6240 /* ProxyNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A1795A88FA1B73D58CBB9E /* ProxyNode.swift */; };
+		A63B59CDA8422FD5730477C2 /* ConfigParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA1D0837496A7B4520A73CF /* ConfigParser.swift */; };
+		A906705F6474FC2084C9C0A4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */; };
+		B2638A0E4F7BB71366724B99 /* ProxyURIParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE87183F786DA7CD35AF924E /* ProxyURIParser.swift */; };
+		B80C5405E53A2C6BBE7248DC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B704C726456D33EB6D787D /* SettingsView.swift */; };
+		DD1088BE12CAEF74461FE51A /* SkyRocketCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		DE9489AB7CC07B07D7746504 /* SkyRocketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F6B72CBE6E7D35E7A0435908 /* SkyRocketTunnel.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E3E4305F0FA7BCD704DAE253 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 714863AF2263F19806DB6DF5 /* PacketTunnelProvider.swift */; };
+		F1520683C8F95FD4138BE9FD /* ProxyURIParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0302A8D77A2EEE043EF394 /* ProxyURIParserTests.swift */; };
+		F6523683757C02261AC555FD /* SkyRocketCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		FBA588E5B45F20BA2C0E76DD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77C587AEEA348F9915F88D7 /* RootView.swift */; };
+		FF0F863B4B366890A40C0F17 /* SkyRocketCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5E95E12FC0AC062AEBF13249 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFAAE9594D6021A84FC251CD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 38930C2C1432FA56C6B5A344;
+			remoteInfo = SkyRocketCore;
+		};
+		626C35C92D61ED9079FB6168 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFAAE9594D6021A84FC251CD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 38930C2C1432FA56C6B5A344;
+			remoteInfo = SkyRocketCore;
+		};
+		94A4517A06B89B3779F91846 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFAAE9594D6021A84FC251CD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BCFB73D35007C888515145E5;
+			remoteInfo = SkyRocketTunnel;
+		};
+		ED7E5FAB7D44C3F91AC7421F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFAAE9594D6021A84FC251CD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 38930C2C1432FA56C6B5A344;
+			remoteInfo = SkyRocketCore;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		72D23ACE4C74ADEEC3D8E31D /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				DD1088BE12CAEF74461FE51A /* SkyRocketCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A5E7558B0CF7E675A39B14F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DE9489AB7CC07B07D7746504 /* SkyRocketTunnel.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE93BD635EF73F34825280BE /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				F6523683757C02261AC555FD /* SkyRocketCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0131D0A462BFF3064B90FCAD /* NodeSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeSheets.swift; sourceTree = "<group>"; };
+		01B8E6770C20CD60F13AD0FC /* TunnelAndLatencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelAndLatencyTests.swift; sourceTree = "<group>"; };
+		0565664200C63A11F4401D47 /* SkyRocketTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SkyRocketTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		05AFB75D798FB74AED770313 /* SkyRocketCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SkyRocketCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		1AE97A1838CAB5350CEDCF3A /* TunnelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelController.swift; sourceTree = "<group>"; };
+		270D71EE7BD8824916C528EE /* LatencyTester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyTester.swift; sourceTree = "<group>"; };
+		30B137E118A7C91116DA1EFD /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		32A1795A88FA1B73D58CBB9E /* ProxyNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyNode.swift; sourceTree = "<group>"; };
+		36B704C726456D33EB6D787D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		36FD9BFC70510DD6C83FA83A /* ConfigView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigView.swift; sourceTree = "<group>"; };
+		37D47FBF99789FD1792F6FA3 /* RoutingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutingModels.swift; sourceTree = "<group>"; };
+		49D3CAC2A8BC0CAA1902D699 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4DBD34736936E968BE926940 /* SkyRocket.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SkyRocket.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		543D11393D68CF1D201A4351 /* ConfigAndStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigAndStoreTests.swift; sourceTree = "<group>"; };
+		5643E6AC73A77E6AB3EF572B /* SkyRocketApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyRocketApp.swift; sourceTree = "<group>"; };
+		5E0302A8D77A2EEE043EF394 /* ProxyURIParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyURIParserTests.swift; sourceTree = "<group>"; };
+		689B373EC367560B024B99E6 /* RuleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleEngine.swift; sourceTree = "<group>"; };
+		6FB7EDFFABFD98F2E778B770 /* SkyRocketStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyRocketStore.swift; sourceTree = "<group>"; };
+		714863AF2263F19806DB6DF5 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		919AFE25F76C708743A4A141 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9C8483D9368A8E15C7CBE920 /* SubscriptionParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionParser.swift; sourceTree = "<group>"; };
+		A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */ = {isa = PBXFileReference; path = SkyRocket.production.entitlements.example; sourceTree = "<group>"; };
+		A6BF23D548D3852E247F917B /* TelemetryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryModels.swift; sourceTree = "<group>"; };
+		AE87183F786DA7CD35AF924E /* ProxyURIParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyURIParser.swift; sourceTree = "<group>"; };
+		AEA1D0837496A7B4520A73CF /* ConfigParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigParser.swift; sourceTree = "<group>"; };
+		E3B5AD4061357300D7FCC175 /* RuleEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleEngineTests.swift; sourceTree = "<group>"; };
+		EF9F368E035294B38E50995A /* DataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataView.swift; sourceTree = "<group>"; };
+		F6B72CBE6E7D35E7A0435908 /* SkyRocketTunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SkyRocketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F77C587AEEA348F9915F88D7 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		FEE0E22EB29DA516B0E0F5BB /* ThemeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeComponents.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		118AB5A8B0E280583FBFFBDD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF0F863B4B366890A40C0F17 /* SkyRocketCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		26890354F48C9CD78013C22F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D521A3FAB91BCC6B96FBFC5 /* SkyRocketCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2AE921E264DD19F75C88A141 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				330C8D45CB12604B423E6D08 /* SkyRocketCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		11B58B165CF150CAC41A0B03 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4DBD34736936E968BE926940 /* SkyRocket.app */,
+				05AFB75D798FB74AED770313 /* SkyRocketCore.framework */,
+				0565664200C63A11F4401D47 /* SkyRocketTests.xctest */,
+				F6B72CBE6E7D35E7A0435908 /* SkyRocketTunnel.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3179EDE0A1E6C3306A4ADA71 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F90E5FD9C2180FFD5764D4AD /* SkyRocket */,
+				792284D243E1AEBFE3ED75AE /* SkyRocketCore */,
+				7900E6849EAA9A0A8279F1A5 /* SkyRocketTunnel */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		3D1D9D4217B48348DEFE0881 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				FEE0E22EB29DA516B0E0F5BB /* ThemeComponents.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		3FFF55F95995FBE401FB6592 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				270D71EE7BD8824916C528EE /* LatencyTester.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		505B468405548A51D606FDAD /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				6FB7EDFFABFD98F2E778B770 /* SkyRocketStore.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		5A3E4A34A462E20C527CD3F5 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				32A1795A88FA1B73D58CBB9E /* ProxyNode.swift */,
+				37D47FBF99789FD1792F6FA3 /* RoutingModels.swift */,
+				A6BF23D548D3852E247F917B /* TelemetryModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		6407B095DCB14E2DE1F63705 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				36FD9BFC70510DD6C83FA83A /* ConfigView.swift */,
+				EF9F368E035294B38E50995A /* DataView.swift */,
+				30B137E118A7C91116DA1EFD /* HomeView.swift */,
+				0131D0A462BFF3064B90FCAD /* NodeSheets.swift */,
+				F77C587AEEA348F9915F88D7 /* RootView.swift */,
+				36B704C726456D33EB6D787D /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		7900E6849EAA9A0A8279F1A5 /* SkyRocketTunnel */ = {
+			isa = PBXGroup;
+			children = (
+				49D3CAC2A8BC0CAA1902D699 /* Info.plist */,
+				714863AF2263F19806DB6DF5 /* PacketTunnelProvider.swift */,
+			);
+			path = SkyRocketTunnel;
+			sourceTree = "<group>";
+		};
+		792284D243E1AEBFE3ED75AE /* SkyRocketCore */ = {
+			isa = PBXGroup;
+			children = (
+				DD843CC3CBAD6AFFF7A48B7C /* Engine */,
+				5A3E4A34A462E20C527CD3F5 /* Models */,
+				3FFF55F95995FBE401FB6592 /* Network */,
+				A9141EA86BE474E0C6FD4E33 /* Parsers */,
+				505B468405548A51D606FDAD /* Store */,
+				DA371E932A3C99559186F593 /* Tunnel */,
+			);
+			path = SkyRocketCore;
+			sourceTree = "<group>";
+		};
+		A404C02410715D6F0CA8744B = {
+			isa = PBXGroup;
+			children = (
+				3179EDE0A1E6C3306A4ADA71 /* Sources */,
+				C47F5CEDE612288396BDF2CD /* Tests */,
+				11B58B165CF150CAC41A0B03 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A9141EA86BE474E0C6FD4E33 /* Parsers */ = {
+			isa = PBXGroup;
+			children = (
+				AE87183F786DA7CD35AF924E /* ProxyURIParser.swift */,
+				9C8483D9368A8E15C7CBE920 /* SubscriptionParser.swift */,
+			);
+			path = Parsers;
+			sourceTree = "<group>";
+		};
+		C47F5CEDE612288396BDF2CD /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				CDC8BA595B44063514CED411 /* SkyRocketTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		C4D10F0456931DEFF7409FA7 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */,
+				919AFE25F76C708743A4A141 /* Info.plist */,
+				A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		CDC8BA595B44063514CED411 /* SkyRocketTests */ = {
+			isa = PBXGroup;
+			children = (
+				543D11393D68CF1D201A4351 /* ConfigAndStoreTests.swift */,
+				5E0302A8D77A2EEE043EF394 /* ProxyURIParserTests.swift */,
+				E3B5AD4061357300D7FCC175 /* RuleEngineTests.swift */,
+				01B8E6770C20CD60F13AD0FC /* TunnelAndLatencyTests.swift */,
+			);
+			path = SkyRocketTests;
+			sourceTree = "<group>";
+		};
+		DA371E932A3C99559186F593 /* Tunnel */ = {
+			isa = PBXGroup;
+			children = (
+				1AE97A1838CAB5350CEDCF3A /* TunnelController.swift */,
+			);
+			path = Tunnel;
+			sourceTree = "<group>";
+		};
+		DD843CC3CBAD6AFFF7A48B7C /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				AEA1D0837496A7B4520A73CF /* ConfigParser.swift */,
+				689B373EC367560B024B99E6 /* RuleEngine.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		E73241A4200A2C64A1BE5DD4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5643E6AC73A77E6AB3EF572B /* SkyRocketApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F90E5FD9C2180FFD5764D4AD /* SkyRocket */ = {
+			isa = PBXGroup;
+			children = (
+				E73241A4200A2C64A1BE5DD4 /* App */,
+				3D1D9D4217B48348DEFE0881 /* Components */,
+				C4D10F0456931DEFF7409FA7 /* Resources */,
+				6407B095DCB14E2DE1F63705 /* Views */,
+			);
+			path = SkyRocket;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		035CF860113387FDB8FA4966 /* SkyRocket */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 57F8FA019AAF51DCFE99D614 /* Build configuration list for PBXNativeTarget "SkyRocket" */;
+			buildPhases = (
+				AD8F5B45B749BA3084FB860C /* Sources */,
+				E54937A118B657CC6F335D70 /* Resources */,
+				118AB5A8B0E280583FBFFBDD /* Frameworks */,
+				8A5E7558B0CF7E675A39B14F /* Embed Foundation Extensions */,
+				72D23ACE4C74ADEEC3D8E31D /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2CE074DAFB6F06CEEDA3BECA /* PBXTargetDependency */,
+				97142EE17E55E7C222AB2EA4 /* PBXTargetDependency */,
+			);
+			name = SkyRocket;
+			packageProductDependencies = (
+			);
+			productName = SkyRocket;
+			productReference = 4DBD34736936E968BE926940 /* SkyRocket.app */;
+			productType = "com.apple.product-type.application";
+		};
+		2278C66BE722B2F541B1FC32 /* SkyRocketTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 611E1CF9B92FF80981A0CE93 /* Build configuration list for PBXNativeTarget "SkyRocketTests" */;
+			buildPhases = (
+				930C59DA285DB9717482DF74 /* Sources */,
+				2AE921E264DD19F75C88A141 /* Frameworks */,
+				BE93BD635EF73F34825280BE /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6D074CF1F7B9A9CBFB2AE9B1 /* PBXTargetDependency */,
+			);
+			name = SkyRocketTests;
+			packageProductDependencies = (
+			);
+			productName = SkyRocketTests;
+			productReference = 0565664200C63A11F4401D47 /* SkyRocketTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		38930C2C1432FA56C6B5A344 /* SkyRocketCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C13EFD5368F8127DBB089357 /* Build configuration list for PBXNativeTarget "SkyRocketCore" */;
+			buildPhases = (
+				09BBD6F2460DE0FF0086F27C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SkyRocketCore;
+			packageProductDependencies = (
+			);
+			productName = SkyRocketCore;
+			productReference = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		BCFB73D35007C888515145E5 /* SkyRocketTunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A4E359261A9D8092D2EDC16B /* Build configuration list for PBXNativeTarget "SkyRocketTunnel" */;
+			buildPhases = (
+				EE19928DCE96B130E676C96B /* Sources */,
+				26890354F48C9CD78013C22F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				23E9E29EE3CFCCC2F4EA465F /* PBXTargetDependency */,
+			);
+			name = SkyRocketTunnel;
+			packageProductDependencies = (
+			);
+			productName = SkyRocketTunnel;
+			productReference = F6B72CBE6E7D35E7A0435908 /* SkyRocketTunnel.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FFAAE9594D6021A84FC251CD /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					035CF860113387FDB8FA4966 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					2278C66BE722B2F541B1FC32 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					38930C2C1432FA56C6B5A344 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					BCFB73D35007C888515145E5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 837401C197C3DE8D85C5D092 /* Build configuration list for PBXProject "SkyRocket" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A404C02410715D6F0CA8744B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 11B58B165CF150CAC41A0B03 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				38930C2C1432FA56C6B5A344 /* SkyRocketCore */,
+				BCFB73D35007C888515145E5 /* SkyRocketTunnel */,
+				035CF860113387FDB8FA4966 /* SkyRocket */,
+				2278C66BE722B2F541B1FC32 /* SkyRocketTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E54937A118B657CC6F335D70 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A906705F6474FC2084C9C0A4 /* Assets.xcassets in Resources */,
+				167613DBF68AA2D9D69DA364 /* SkyRocket.production.entitlements.example in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		09BBD6F2460DE0FF0086F27C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A63B59CDA8422FD5730477C2 /* ConfigParser.swift in Sources */,
+				7AABD55BD2636029379715E4 /* LatencyTester.swift in Sources */,
+				A406FDFBA89008CF4C4E6240 /* ProxyNode.swift in Sources */,
+				B2638A0E4F7BB71366724B99 /* ProxyURIParser.swift in Sources */,
+				2043798DD53BA212004C49EB /* RoutingModels.swift in Sources */,
+				49328307E6FC52C90E45A272 /* RuleEngine.swift in Sources */,
+				1B45E165610BBA2439C2B848 /* SkyRocketStore.swift in Sources */,
+				19A519E16C9505A848AB4956 /* SubscriptionParser.swift in Sources */,
+				0AB8EEF125F69124121FB32D /* TelemetryModels.swift in Sources */,
+				4E5A73B52E7E9C7F2AF04CE3 /* TunnelController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		930C59DA285DB9717482DF74 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				26C736790B8D4F004426D0DC /* ConfigAndStoreTests.swift in Sources */,
+				F1520683C8F95FD4138BE9FD /* ProxyURIParserTests.swift in Sources */,
+				2DA8B7C29204E3BD14C2EA3B /* RuleEngineTests.swift in Sources */,
+				44FDE74BC0278DF906BB1D4F /* TunnelAndLatencyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD8F5B45B749BA3084FB860C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C164D1667ACEB5AB11560D8 /* ConfigView.swift in Sources */,
+				5CDDAB4BB0607AC7556181D4 /* DataView.swift in Sources */,
+				70AA18BDC27D6B1B10D0893D /* HomeView.swift in Sources */,
+				131B0C66AB361CEAEABCBB9D /* NodeSheets.swift in Sources */,
+				FBA588E5B45F20BA2C0E76DD /* RootView.swift in Sources */,
+				B80C5405E53A2C6BBE7248DC /* SettingsView.swift in Sources */,
+				4D32A3B0471FF8CD21E9AB3D /* SkyRocketApp.swift in Sources */,
+				3C776111F2FFBFF7391F5049 /* ThemeComponents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE19928DCE96B130E676C96B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E3E4305F0FA7BCD704DAE253 /* PacketTunnelProvider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		23E9E29EE3CFCCC2F4EA465F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 38930C2C1432FA56C6B5A344 /* SkyRocketCore */;
+			targetProxy = ED7E5FAB7D44C3F91AC7421F /* PBXContainerItemProxy */;
+		};
+		2CE074DAFB6F06CEEDA3BECA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 38930C2C1432FA56C6B5A344 /* SkyRocketCore */;
+			targetProxy = 5E95E12FC0AC062AEBF13249 /* PBXContainerItemProxy */;
+		};
+		6D074CF1F7B9A9CBFB2AE9B1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 38930C2C1432FA56C6B5A344 /* SkyRocketCore */;
+			targetProxy = 626C35C92D61ED9079FB6168 /* PBXContainerItemProxy */;
+		};
+		97142EE17E55E7C222AB2EA4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BCFB73D35007C888515145E5 /* SkyRocketTunnel */;
+			targetProxy = 94A4517A06B89B3779F91846 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0AEC835439CFDB56D9E3E6D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Sources/SkyRocketTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app.tunnel;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		389ED97B170919583173B8D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4B03077766E2780BD3192FE3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = Sources/SkyRocket/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4CF0B367169B85DB124BC6CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INSTALL_PATH = "@rpath";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.core;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
+		53F9B8F628C003DFCD0467C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		5C2B4B2E48B79F7DB69A51B2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = Sources/SkyRocket/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		61FFD457B6801CD8C49C1102 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		78FA0C36AF9D7ADCCF9FF623 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7A4552F6CF2183DC2DE04CA9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INSTALL_PATH = "@rpath";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.core;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		D3AFBE274B334059417BFCEA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Sources/SkyRocketTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app.tunnel;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		57F8FA019AAF51DCFE99D614 /* Build configuration list for PBXNativeTarget "SkyRocket" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B03077766E2780BD3192FE3 /* Debug */,
+				5C2B4B2E48B79F7DB69A51B2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		611E1CF9B92FF80981A0CE93 /* Build configuration list for PBXNativeTarget "SkyRocketTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				389ED97B170919583173B8D5 /* Debug */,
+				78FA0C36AF9D7ADCCF9FF623 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		837401C197C3DE8D85C5D092 /* Build configuration list for PBXProject "SkyRocket" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				53F9B8F628C003DFCD0467C9 /* Debug */,
+				61FFD457B6801CD8C49C1102 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A4E359261A9D8092D2EDC16B /* Build configuration list for PBXNativeTarget "SkyRocketTunnel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0AEC835439CFDB56D9E3E6D0 /* Debug */,
+				D3AFBE274B334059417BFCEA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C13EFD5368F8127DBB089357 /* Build configuration list for PBXNativeTarget "SkyRocketCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CF0B367169B85DB124BC6CC /* Debug */,
+				7A4552F6CF2183DC2DE04CA9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FFAAE9594D6021A84FC251CD /* Project object */;
+}
