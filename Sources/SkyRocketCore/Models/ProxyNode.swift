@@ -164,61 +164,19 @@ public struct ProxyNode: Identifiable, Codable, Equatable, Hashable, Sendable {
         "\(host):\(port)"
     }
 
-    public static let sampleNodes: [ProxyNode] = [
-        ProxyNode(
-            name: "Tokyo Edge 01",
-            protocolType: .vless,
-            host: "jp-edge-01.example.net",
-            port: 443,
-            uuid: "8f6d2e4c-1b9a-4d3e-9a7c-2f8b5e1c4a90",
-            method: "none",
-            network: .ws,
-            tls: true,
-            sni: "jp-edge-01.example.net",
-            wsPath: "/vless",
-            groupName: "Default"
-        ),
-        ProxyNode(
-            name: "Singapore Direct",
-            protocolType: .ss,
-            host: "sg-01.example.net",
-            port: 8388,
-            password: "demo-ss-password",
-            method: "chacha20-ietf-poly1305",
-            groupName: "Default"
-        ),
-        ProxyNode(
-            name: "San Jose Core",
-            protocolType: .trojan,
-            host: "us-sjc.example.net",
-            port: 443,
-            password: "demo-trojan-secret",
-            tls: true,
-            sni: "us-sjc.example.net",
-            groupName: "Default"
-        ),
-        ProxyNode(
-            name: "Frankfurt Mesh",
-            protocolType: .vmess,
-            host: "de-fra.example.net",
-            port: 443,
-            uuid: "a4c1e9f0-3d2b-4a8e-b71f-9c6d4e2a1b05",
-            method: "auto",
-            alterId: 0,
-            network: .ws,
-            tls: true,
-            sni: "de-fra.example.net",
-            wsPath: "/ws",
-            groupName: "Default"
-        ),
-        ProxyNode(
-            name: "Local SOCKS5 Loopback",
-            protocolType: .socks5,
-            host: "127.0.0.1",
-            port: 1080,
-            groupName: "Default"
-        )
-    ]
+    // Remove only the original examples when upgrading v1 snapshots.
+    var isLegacyExample: Bool {
+        guard subscriptionId == nil else { return false }
+        switch (name, host, port) {
+        case ("Tokyo Edge 01", "jp-edge-01.example.net", 443),
+             ("Singapore Direct", "sg-01.example.net", 8388),
+             ("San Jose Core", "us-sjc.example.net", 443),
+             ("Frankfurt Mesh", "de-fra.example.net", 443),
+             ("Local SOCKS5 Loopback", "127.0.0.1", 1080):
+            return true
+        default: return false
+        }
+    }
 }
 
 public struct Subscription: Identifiable, Codable, Equatable, Hashable, Sendable {

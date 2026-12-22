@@ -107,7 +107,7 @@ struct RootView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("skynet")
                     .font(.headline.weight(.bold))
-                Text(store.engineMode.rawValue)
+                Text("System Packet Tunnel")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

@@ -20,7 +20,7 @@ struct HomeView: View {
                 #endif
                 connectionCard
                 routingModeCard
-                nodeSections
+                nodeSections.disabled(store.connectionState.isActive || store.changingConnection)
             }
             #if os(iOS)
             .padding(.horizontal, 16)
@@ -226,6 +226,7 @@ struct HomeView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .tint(.accentColor)
+                    .disabled(store.changingConnection || store.connectionState == .disconnecting)
                 }
 
                 Divider()
@@ -235,9 +236,7 @@ struct HomeView: View {
                     metricCell(
                         title: "Uptime",
                         primary: ByteFormatter.formatDuration(store.uptimeSeconds),
-                        secondary: store.connectionState == .connected
-                            ? "Port \(store.settings.localHTTPPort)"
-                            : store.engineMode.rawValue
+                        secondary: "Packet Tunnel"
                     )
                     Divider().frame(height: 36).opacity(0.45)
                     metricCell(
@@ -299,50 +298,14 @@ struct HomeView: View {
 
     private var routingModeCard: some View {
         SkyCard(padding: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Text("Global Routing")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Spacer()
-                    Text(store.routingMode.descriptionText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                Picker("Global Routing", selection: Binding(
-                    get: { store.routingMode },
-                    set: { store.setRoutingMode($0) }
-                )) {
-                    ForEach(RoutingMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(maxWidth: .infinity)
-
-                if store.routingMode == .scene {
-                    HStack {
-                        Text("Active Scene")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Picker("Scene", selection: $store.settings.activeScene) {
-                            ForEach(ScenePreset.allCases) { preset in
-                                Text(preset.rawValue).tag(preset)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .onChange(of: store.settings.activeScene) { _, _ in
-                            store.save()
-                        }
-                    }
-                    .padding(.top, 2)
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Global proxy · IPv4 + IPv6", systemImage: "network")
+                    .font(.subheadline.weight(.semibold))
+                Text("TCP and proxied DNS. Other UDP requires SS, VMess, VLESS or Trojan. Disconnect to change nodes. Config rules are for preview only.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

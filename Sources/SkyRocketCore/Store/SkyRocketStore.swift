@@ -14,7 +14,11 @@ public final class SkyRocketStore {
 
     // MARK: - Runtime / Live State
     public private(set) var connectionState: ConnectionState = .disconnected
-    public private(set) var engineMode: TunnelEngineMode = .localSimulated
+    public private(set) var changingConnection = false
+    public private(set) var hasTelemetry = false
+    private var lastSample: Date?
+    private var clearedThrough = 0
+    private var sampleSequence = 0
     public private(set) var connectedSince: Date?
     public private(set) var uptimeSeconds: TimeInterval = 0
     public private(set) var trafficStats: TrafficStats = TrafficStats()
@@ -37,34 +41,35 @@ public final class SkyRocketStore {
         storageURL: URL? = SkyRocketStore.defaultStorageURL(),
         ruleEngine: RuleEngine = RuleEngine(),
         latencyTester: LatencyTesting = NetworkLatencyTester(),
-        tunnelController: TunnelControlling = HybridTunnelController(),
+        tunnelController: TunnelControlling? = nil,
         subscriptionFetcher: SubscriptionFetching = URLSessionSubscriptionFetcher(),
         telemetryIntervalNanos: UInt64 = 1_000_000_000
     ) {
         self.storageURL = storageURL
         self.ruleEngine = ruleEngine
         self.latencyTester = latencyTester
-        self.tunnelController = tunnelController
+        self.tunnelController = tunnelController ?? SystemTunnelController()
         self.subscriptionFetcher = subscriptionFetcher
         self.telemetryIntervalNanos = telemetryIntervalNanos
 
         if let storageURL, let loaded = SkyRocketStore.loadSnapshot(from: storageURL) {
-            self.nodes = loaded.nodes
+            let nodes = loaded.version == 1 ? loaded.nodes.filter { !$0.isLegacyExample } : loaded.nodes
+            self.nodes = nodes
             self.subscriptions = loaded.subscriptions
-            self.selectedNodeId = loaded.selectedNodeId ?? loaded.nodes.first?.id
+            self.selectedNodeId = nodes.first { $0.id == loaded.selectedNodeId }?.id ?? nodes.first?.id
             self.routingMode = loaded.routingMode
             self.rules = loaded.rules.isEmpty ? ConfigParser.defaultRules : loaded.rules
             self.settings = loaded.settings
         } else {
-            let defaults = ProxyNode.sampleNodes
-            self.nodes = defaults
+            self.nodes = []
             self.subscriptions = []
-            self.selectedNodeId = defaults.first?.id
+            self.selectedNodeId = nil
             self.routingMode = .config
             self.rules = ConfigParser.defaultRules
             self.settings = AppSettings()
         }
 
+        settings.latencyTestMethod = .tcp
         for node in nodes {
             if let ms = node.latencyMs {
                 latencyStatuses[node.id] = .reachable(ms: ms)
@@ -111,6 +116,7 @@ public final class SkyRocketStore {
 
     public func makeSnapshot() -> SkyRocketSnapshot {
         SkyRocketSnapshot(
+            version: 2,
             nodes: nodes,
             subscriptions: subscriptions,
             selectedNodeId: selectedNodeId,
@@ -129,7 +135,12 @@ public final class SkyRocketStore {
             encoder.outputFormatting = [.prettyPrinted]
             encoder.dateEncodingStrategy = .iso8601
             let data = try encoder.encode(makeSnapshot())
-            try data.write(to: storageURL, options: [.atomic])
+            #if os(iOS)
+            try data.write(to: storageURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            #else
+            try data.write(to: storageURL, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: storageURL.path)
+            #endif
         } catch {
             lastErrorMessage = "Failed to save state: \(error.localizedDescription)"
         }
@@ -144,202 +155,156 @@ public final class SkyRocketStore {
 
     // MARK: - Connection Control
 
-    public func toggleConnection() async {
-        if connectionState.isActive {
-            await disconnect()
-        } else {
-            await connect()
+    public func observeTunnel() async {
+        guard telemetryTask == nil, !changingConnection else { return }
+        changingConnection = true
+        do {
+            try await tunnelController.restore()
+            changingConnection = false
+            refreshTunnel()
+            if settings.autoConnect && connectionState == .disconnected { await connect() }
+        } catch {
+            changingConnection = false
+            lastErrorMessage = error.localizedDescription
         }
+        let interval = telemetryIntervalNanos
+        telemetryTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: interval)
+                guard let self, !Task.isCancelled else { break }
+                self.refreshTunnel()
+            }
+        }
+    }
+
+    public func toggleConnection() async {
+        if connectionState.isActive { await disconnect() } else { await connect() }
     }
 
     public func connect() async {
-        guard connectionState == .disconnected || connectionState == .failed else { return }
+        guard !changingConnection, connectionState == .disconnected || connectionState == .failed else { return }
         guard let node = selectedNode else {
-            lastErrorMessage = "Add or select a proxy node before connecting."
-            connectionState = .failed
+            fail("Add or select a proxy node before connecting.")
             return
         }
-
+        changingConnection = true
+        defer { changingConnection = false }
         lastErrorMessage = nil
+        resetStats()
         connectionState = .connecting
-
-        let payload = TunnelConfigurationPayload(
-            node: node,
-            routingMode: routingMode,
-            activeScene: settings.activeScene,
-            rules: rules,
-            dnsConfig: settings.dnsConfig,
-            localHTTPPort: settings.localHTTPPort,
-            localSOCKS5Port: settings.localSOCKS5Port,
-            onDemandEnabled: settings.onDemandEnabled
-        )
-
         do {
-            let mode = try await tunnelController.start(configuration: payload)
-            engineMode = mode
-            connectionState = .connected
-            connectedSince = Date()
-            uptimeSeconds = 0
-            trafficStats = TrafficStats(activeConnections: 1)
-            startTelemetryLoop()
-        } catch {
-            connectionState = .failed
-            lastErrorMessage = error.localizedDescription
-        }
+            try await tunnelController.start(configuration: .init(node: node, dnsConfig: settings.dnsConfig))
+            guard tunnelController.state == .connected else { throw TunnelFailure.startup }
+            changingConnection = false
+            refreshTunnel()
+        } catch { fail(error.localizedDescription) }
     }
 
     public func disconnect() async {
-        guard connectionState != .disconnected else { return }
+        guard !changingConnection, connectionState != .disconnected else { return }
+        changingConnection = true
         connectionState = .disconnecting
-        telemetryTask?.cancel()
-        telemetryTask = nil
-        await tunnelController.stop()
-        connectionState = .disconnected
+        defer { changingConnection = false }
+        do {
+            try await tunnelController.stop()
+            changingConnection = false
+            refreshTunnel()
+        } catch {
+            lastErrorMessage = error.localizedDescription
+            connectionState = tunnelController.state
+        }
+    }
+
+    private func fail(_ message: String) {
+        lastErrorMessage = message
+        connectionState = .failed
+        stopRates()
+    }
+
+    private func stopRates() {
         connectedSince = nil
         uptimeSeconds = 0
+        lastSample = nil
         trafficStats.uploadBytesPerSec = 0
         trafficStats.downloadBytesPerSec = 0
         trafficStats.activeConnections = 0
     }
 
+    private func resetStats() {
+        stopRates()
+        hasTelemetry = false
+        trafficStats = TrafficStats()
+        connectionLogs = []
+        clearedThrough = 0
+    }
+
+    public func refreshTunnel() {
+        guard !changingConnection else { return }
+        let state = tunnelController.state
+        if state == .disconnected && (connectionState == .failed || connectionState == .disconnected) { return }
+        if state != .connected {
+            if state == .disconnected, let error = tunnelController.failure {
+                fail(error.localizedDescription)
+                return
+            }
+            connectionState = state
+            stopRates()
+            return
+        }
+        if connectionState != .connected || connectedSince != tunnelController.connectedDate {
+            resetStats()
+            connectedSince = tunnelController.connectedDate
+            lastErrorMessage = nil
+        }
+        connectionState = .connected
+        uptimeSeconds = connectedSince.map { max(0, -$0.timeIntervalSinceNow) } ?? 0
+        if let lastSample, -lastSample.timeIntervalSinceNow > 4 { receiveTelemetry(nil) }
+        sampleSequence += 1
+        let request = sampleSequence
+        tunnelController.snapshot { [weak self] data in
+            guard let self, self.connectionState == .connected, self.sampleSequence == request else { return }
+            self.receiveTelemetry(data)
+        }
+    }
+
+    // The CLI and live provider both feed this exact Data source.
+    public func receiveTelemetry(_ data: Data?) {
+        guard let data, let sample = try? JSONDecoder().decode(ForwardingSnapshot.self, from: data) else {
+            hasTelemetry = false
+            trafficStats.uploadBytesPerSec = 0
+            trafficStats.downloadBytesPerSec = 0
+            return
+        }
+        let now = Date()
+        let elapsed = lastSample.map { now.timeIntervalSince($0) } ?? 0
+        func rate(_ new: Int64, _ old: Int64) -> Int64 {
+            elapsed > 0 ? Int64(max(0, Double(new - old) / elapsed)) : 0
+        }
+        trafficStats = TrafficStats(
+            uploadBytesPerSec: rate(sample.up, trafficStats.totalUploadBytes),
+            downloadBytesPerSec: rate(sample.down, trafficStats.totalDownloadBytes),
+            totalUploadBytes: sample.up, totalDownloadBytes: sample.down,
+            activeConnections: sample.active, totalRequests: sample.total, rejectedRequests: sample.blocked
+        )
+        lastSample = now
+        hasTelemetry = true
+        connectionLogs = sample.recent.filter { $0.id > clearedThrough }
+    }
+
+    public func clearLogs() {
+        clearedThrough = trafficStats.totalRequests
+        connectionLogs.removeAll()
+    }
+
     public func selectNode(_ node: ProxyNode) {
+        guard !changingConnection, !connectionState.isActive else { return }
         selectedNodeId = node.id
         save()
-        if connectionState == .connected {
-            pushLiveConfigurationUpdate()
-        }
     }
 
     public func setRoutingMode(_ mode: RoutingMode) {
         routingMode = mode
         save()
-        if connectionState == .connected {
-            pushLiveConfigurationUpdate()
-        }
-    }
-
-    private func pushLiveConfigurationUpdate() {
-        guard let node = selectedNode else { return }
-        let payload = TunnelConfigurationPayload(
-            node: node,
-            routingMode: routingMode,
-            activeScene: settings.activeScene,
-            rules: rules,
-            dnsConfig: settings.dnsConfig,
-            localHTTPPort: settings.localHTTPPort,
-            localSOCKS5Port: settings.localSOCKS5Port,
-            onDemandEnabled: settings.onDemandEnabled
-        )
-        Task {
-            await tunnelController.updateConfiguration(payload)
-        }
-    }
-
-    // MARK: - Live Telemetry & Rule-Matched Connection Logging
-
-    private static let sampleProbeTargets: [(String, Int, String)] = [
-        ("api.github.com", 443, "HTTPS"),
-        ("www.google.com", 443, "HTTPS"),
-        ("apple.com", 443, "HTTPS"),
-        ("192.168.1.1", 80, "HTTP"),
-        ("ads.doubleclick.net", 443, "HTTPS"),
-        ("api.openai.com", 443, "HTTPS"),
-        ("www.baidu.com", 443, "HTTPS"),
-        ("1.1.1.1", 443, "DoH")
-    ]
-
-    private func startTelemetryLoop() {
-        telemetryTask?.cancel()
-        let interval = telemetryIntervalNanos
-        telemetryTask = Task { [weak self] in
-            var tick = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: interval)
-                guard !Task.isCancelled, let self, self.connectionState == .connected else { break }
-                tick += 1
-                self.advanceTelemetryTick(tick: tick)
-            }
-        }
-    }
-
-    private func advanceTelemetryTick(tick: Int) {
-        if let start = connectedSince {
-            uptimeSeconds = Date().timeIntervalSince(start)
-        }
-
-        let upRate = Int64.random(in: 1_800...24_000)
-        let downRate = Int64.random(in: 8_500...145_000)
-        trafficStats.uploadBytesPerSec = upRate
-        trafficStats.downloadBytesPerSec = downRate
-        trafficStats.totalUploadBytes += upRate
-        trafficStats.totalDownloadBytes += downRate
-        trafficStats.activeConnections = Int.random(in: 2...7)
-
-        if tick == 1 || tick % 3 == 0 {
-            let sample = Self.sampleProbeTargets[(tick / 3) % Self.sampleProbeTargets.count]
-            recordEvaluatedConnection(host: sample.0, port: sample.1, protocolName: sample.2)
-        }
-    }
-
-    @discardableResult
-    public func recordEvaluatedConnection(
-        host: String,
-        port: Int = 443,
-        protocolName: String = "HTTPS"
-    ) -> ConnectionLogEntry {
-        let match = evaluateRule(for: host)
-        let activeNodeName: String
-        switch match.policy {
-        case .proxy:
-            activeNodeName = selectedNode?.name ?? "PROXY"
-        case .direct:
-            activeNodeName = "DIRECT"
-        case .reject:
-            activeNodeName = "REJECT"
-        }
-
-        let baseLatency = selectedNode?.latencyMs ?? Int.random(in: 22...68)
-        let latency: Int
-        let bytesUp: Int64
-        let bytesDown: Int64
-        switch match.policy {
-        case .reject:
-            latency = 1
-            bytesUp = 0
-            bytesDown = 0
-            trafficStats.rejectedRequests += 1
-        case .direct:
-            latency = Int.random(in: 4...24)
-            bytesUp = Int64.random(in: 420...6_400)
-            bytesDown = Int64.random(in: 2_100...48_000)
-        case .proxy:
-            latency = max(8, baseLatency + Int.random(in: -5...14))
-            bytesUp = Int64.random(in: 640...12_000)
-            bytesDown = Int64.random(in: 4_800...96_000)
-        }
-
-        trafficStats.totalRequests += 1
-        let entry = ConnectionLogEntry(
-            timestamp: Date(),
-            targetHost: match.target,
-            targetPort: port,
-            protocolName: protocolName,
-            matchedRule: match.ruleSummary,
-            policy: match.policy,
-            nodeName: activeNodeName,
-            latencyMs: latency,
-            bytesUp: bytesUp,
-            bytesDown: bytesDown
-        )
-        connectionLogs.insert(entry, at: 0)
-        if connectionLogs.count > 250 {
-            connectionLogs.removeLast(connectionLogs.count - 250)
-        }
-        return entry
-    }
-
-    public func clearLogs() {
-        connectionLogs.removeAll()
     }
 
     // MARK: - Node Management
@@ -357,9 +322,6 @@ public final class SkyRocketStore {
         guard let index = nodes.firstIndex(where: { $0.id == updated.id }) else { return }
         nodes[index] = updated
         save()
-        if connectionState == .connected && selectedNodeId == updated.id {
-            pushLiveConfigurationUpdate()
-        }
     }
 
     public func deleteNode(_ node: ProxyNode) {
@@ -505,21 +467,18 @@ public final class SkyRocketStore {
             rules.append(rule)
         }
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func updateRule(_ rule: RoutingRule) {
         guard let idx = rules.firstIndex(where: { $0.id == rule.id }) else { return }
         rules[idx] = rule
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func toggleRule(_ rule: RoutingRule) {
         guard let idx = rules.firstIndex(where: { $0.id == rule.id }) else { return }
         rules[idx].isEnabled.toggle()
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func deleteRules(at offsets: IndexSet) {
@@ -529,13 +488,11 @@ public final class SkyRocketStore {
             }
         }
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func deleteRule(_ rule: RoutingRule) {
         rules.removeAll { $0.id == rule.id }
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func moveRules(from source: IndexSet, to destination: Int) {
@@ -546,7 +503,6 @@ public final class SkyRocketStore {
         let adjustedDest = destination - source.filter { $0 < destination }.count
         rules.insert(contentsOf: moving, at: max(0, min(adjustedDest, rules.count)))
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     public func applyRawConfig(_ rawText: String) -> Int {
@@ -561,14 +517,12 @@ public final class SkyRocketStore {
             settings.dnsConfig.ipv6Enabled = ipv6
         }
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
         return parsed.rules.count
     }
 
     public func resetRulesToDefault() {
         rules = ConfigParser.defaultRules
         save()
-        if connectionState == .connected { pushLiveConfigurationUpdate() }
     }
 
     // MARK: - Backup Export / Import
@@ -579,12 +533,13 @@ public final class SkyRocketStore {
 
     public func importJSONBackup(_ rawJSON: String) throws {
         let snapshot = try ConfigParser.importJSON(rawJSON)
-        nodes = snapshot.nodes
+        nodes = snapshot.version == 1 ? snapshot.nodes.filter { !$0.isLegacyExample } : snapshot.nodes
         subscriptions = snapshot.subscriptions
-        selectedNodeId = snapshot.selectedNodeId ?? snapshot.nodes.first?.id
+        selectedNodeId = nodes.first { $0.id == snapshot.selectedNodeId }?.id ?? nodes.first?.id
         routingMode = snapshot.routingMode
         rules = snapshot.rules.isEmpty ? ConfigParser.defaultRules : snapshot.rules
         settings = snapshot.settings
+        settings.latencyTestMethod = .tcp
         latencyStatuses = Dictionary(uniqueKeysWithValues: nodes.map {
             ($0.id, $0.latencyMs.map { .reachable(ms: $0) } ?? .untested)
         })

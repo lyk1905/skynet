@@ -1,125 +1,129 @@
 import Foundation
 import NetworkExtension
 import SkyRocketCore
-import os.log
 
 public final class PacketTunnelProvider: NEPacketTunnelProvider {
-    private let logger = Logger(subsystem: "com.skyrocket.app.tunnel", category: "PacketTunnel")
-    private let ruleEngine = RuleEngine()
-    private var currentConfig: TunnelConfigurationPayload?
-    private var isReadingPackets = false
-    private var totalBytesIn: Int64 = 0
-    private var totalBytesOut: Int64 = 0
+    private let queue = DispatchQueue(label: "skynet.tunnel.lifecycle")
+    private var engine: PacketEngine?
+    private var session = ""
+    private var pendingStart: ((Error?) -> Void)?
 
-    public override func startTunnel(
-        options: [String: NSObject]?,
-        completionHandler: @escaping (Error?) -> Void
-    ) {
-        logger.info("Starting SkyRocket PacketTunnelProvider")
-        let protocolConfig = (self.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
-        let payload = TunnelConfigurationPayload.fromProviderDictionary(protocolConfig)
-        currentConfig = payload
-
-        let tunnelAddress = payload?.node.host ?? "127.0.0.1"
-        let settings = buildNetworkSettings(tunnelRemoteAddress: tunnelAddress, payload: payload)
-
-        setTunnelNetworkSettings(settings) { [weak self] error in
-            if let error {
-                self?.logger.error("Failed to apply tunnel network settings: \(error.localizedDescription)")
-                completionHandler(error)
+    public override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
+        queue.async {
+            guard self.engine == nil,
+                  let proto = self.protocolConfiguration as? NETunnelProviderProtocol,
+                  let session = proto.providerConfiguration?["session"] as? String else {
+                completionHandler(TunnelFailure.startup)
                 return
             }
-            self?.isReadingPackets = true
-            self?.beginPacketReadLoop()
-            completionHandler(nil)
+            self.session = session
+            self.pendingStart = completionHandler
+            do {
+                let payload = try TunnelFiles().read(session: session)
+                let engine = try PacketEngine(configuration: payload)
+                self.engine = engine
+                self.check(engine)
+            } catch {
+                self.fail(error as? TunnelFailure ?? .startup)
+            }
         }
     }
 
-    public override func stopTunnel(
-        with reason: NEProviderStopReason,
-        completionHandler: @escaping () -> Void
-    ) {
-        logger.info("Stopping SkyRocket PacketTunnelProvider (reason: \(reason.rawValue))")
-        isReadingPackets = false
-        currentConfig = nil
-        completionHandler()
+    private func check(_ current: PacketEngine) {
+        DispatchQueue.global(qos: .utility).async {
+            let ready = current.healthy()
+            self.queue.async {
+                guard self.engine === current else { return }
+                guard ready else { self.fail(.unavailable); return }
+                if self.pendingStart != nil {
+                    // No routes until the proxy returned a valid DNS response.
+                    self.setTunnelNetworkSettings(self.settings()) { error in
+                        self.queue.async {
+                            guard self.engine === current else { return }
+                            guard error == nil else { self.fail(.startup); return }
+                            self.readPackets(current)
+                            self.writePackets(current)
+                            self.finishStart(nil)
+                        }
+                    }
+                }
+                self.scheduleCheck(current)
+            }
+        }
     }
 
-    public override func handleAppMessage(
-        _ messageData: Data,
-        completionHandler: ((Data?) -> Void)?
-    ) {
-        if let updated = try? JSONDecoder().decode(TunnelConfigurationPayload.self, from: messageData) {
-            currentConfig = updated
-            logger.info("Updated live routing configuration (\(updated.routingMode.rawValue))")
-            completionHandler?(Data("OK".utf8))
-            return
+    private func scheduleCheck(_ current: PacketEngine) {
+        queue.asyncAfter(deadline: .now() + 60) { [weak self, weak current] in
+            guard let self, let current, self.engine === current else { return }
+            self.check(current)
         }
-
-        let stats: [String: Int64] = [
-            "bytesIn": totalBytesIn,
-            "bytesOut": totalBytesOut
-        ]
-        let response = try? JSONEncoder().encode(stats)
-        completionHandler?(response)
     }
 
-    private func buildNetworkSettings(
-        tunnelRemoteAddress: String,
-        payload: TunnelConfigurationPayload?
-    ) -> NEPacketTunnelNetworkSettings {
-        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: tunnelRemoteAddress)
-        settings.mtu = 1500
+    private func finishStart(_ error: Error?) {
+        let completion = pendingStart
+        pendingStart = nil
+        completion?(error)
+    }
 
-        let ipv4 = NEIPv4Settings(addresses: ["198.18.0.1"], subnetMasks: ["255.255.0.0"])
-        ipv4.includedRoutes = [NEIPv4Route.default()]
-        ipv4.excludedRoutes = [
-            NEIPv4Route(destinationAddress: "127.0.0.0", subnetMask: "255.0.0.0"),
-            NEIPv4Route(destinationAddress: "10.0.0.0", subnetMask: "255.0.0.0"),
-            NEIPv4Route(destinationAddress: "172.16.0.0", subnetMask: "255.240.0.0"),
-            NEIPv4Route(destinationAddress: "192.168.0.0", subnetMask: "255.255.0.0")
-        ]
-        settings.ipv4Settings = ipv4
+    private func fail(_ error: TunnelFailure) {
+        try? TunnelFiles().report(error, session: session)
+        engine?.close()
+        engine = nil
+        if pendingStart != nil { finishStart(error) }
+        else { cancelTunnelWithError(error) }
+    }
 
-        if payload?.dnsConfig.ipv6Enabled == true {
-            let ipv6 = NEIPv6Settings(addresses: ["fd00::1"], networkPrefixLengths: [64])
-            ipv6.includedRoutes = [NEIPv6Route.default()]
-            settings.ipv6Settings = ipv6
+    public override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
+        queue.async {
+            self.engine?.close()
+            self.engine = nil
+            self.finishStart(TunnelFailure.interrupted)
+            completionHandler()
         }
+    }
 
-        let dnsServers = payload?.dnsConfig.servers.isEmpty == false
-            ? payload!.dnsConfig.servers
-            : ["1.1.1.1", "8.8.8.8"]
-        let dnsSettings = NEDNSSettings(servers: dnsServers)
-        dnsSettings.matchDomains = [""]
-        settings.dnsSettings = dnsSettings
+    public override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
+        queue.async {
+            completionHandler?(messageData == Data(self.session.utf8) ? self.engine?.snapshot() : nil)
+        }
+    }
 
-        let httpPort = payload?.localHTTPPort ?? 8080
-        let proxySettings = NEProxySettings()
-        proxySettings.httpEnabled = true
-        proxySettings.httpServer = NEProxyServer(address: "127.0.0.1", port: httpPort)
-        proxySettings.httpsEnabled = true
-        proxySettings.httpsServer = NEProxyServer(address: "127.0.0.1", port: httpPort)
-        proxySettings.excludeSimpleHostnames = true
-        proxySettings.exceptionList = ["localhost", "*.local", "127.0.0.1", "192.168.0.0/16"]
-        settings.proxySettings = proxySettings
-
+    private func settings() -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "198.18.0.254")
+        settings.mtu = 1400
+        let v4 = NEIPv4Settings(addresses: ["198.18.0.1"], subnetMasks: ["255.255.255.0"])
+        v4.includedRoutes = [.default()]
+        settings.ipv4Settings = v4
+        let v6 = NEIPv6Settings(addresses: ["fd00:198:18::1"], networkPrefixLengths: [64])
+        v6.includedRoutes = [.default()]
+        settings.ipv6Settings = v6
+        let dns = NEDNSSettings(servers: ["198.18.0.2"])
+        dns.matchDomains = [""]
+        settings.dnsSettings = dns
         return settings
     }
 
-    private func beginPacketReadLoop() {
-        guard isReadingPackets else { return }
-        packetFlow.readPackets { [weak self] packets, protocols in
-            guard let self, self.isReadingPackets else { return }
-            for packet in packets {
-                self.totalBytesOut += Int64(packet.count)
+    private func readPackets(_ current: PacketEngine) {
+        packetFlow.readPackets { [weak self] packets, _ in
+            guard let self else { return }
+            self.queue.async {
+                guard self.engine === current else { return }
+                for packet in packets { current.push(packet) }
+                self.readPackets(current)
             }
-            if !packets.isEmpty {
-                // Forward/route packets through configured policy engine
-                _ = self.ruleEngine
-                _ = protocols
+        }
+    }
+
+    private func writePackets(_ current: PacketEngine) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            var buffer = [UInt8](repeating: 0, count: 65535)
+            while let packet = current.nextPacket(into: &buffer) {
+                let family = packet[0] >> 4 == 6 ? AF_INET6 : AF_INET
+                guard self.packetFlow.writePackets([packet], withProtocols: [NSNumber(value: family)]) else { break }
             }
-            self.beginPacketReadLoop()
+            self.queue.async {
+                if self.engine === current { self.fail(.packetIO) }
+            }
         }
     }
 }

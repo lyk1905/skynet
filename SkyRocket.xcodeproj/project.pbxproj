@@ -10,7 +10,6 @@
 		0AB8EEF125F69124121FB32D /* TelemetryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6BF23D548D3852E247F917B /* TelemetryModels.swift */; };
 		0D521A3FAB91BCC6B96FBFC5 /* SkyRocketCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; };
 		131B0C66AB361CEAEABCBB9D /* NodeSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0131D0A462BFF3064B90FCAD /* NodeSheets.swift */; };
-		167613DBF68AA2D9D69DA364 /* SkyRocket.production.entitlements.example in Resources */ = {isa = PBXBuildFile; fileRef = A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */; };
 		19A519E16C9505A848AB4956 /* SubscriptionParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C8483D9368A8E15C7CBE920 /* SubscriptionParser.swift */; };
 		1B45E165610BBA2439C2B848 /* SkyRocketStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB7EDFFABFD98F2E778B770 /* SkyRocketStore.swift */; };
 		2043798DD53BA212004C49EB /* RoutingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D47FBF99789FD1792F6FA3 /* RoutingModels.swift */; };
@@ -26,11 +25,13 @@
 		6C164D1667ACEB5AB11560D8 /* ConfigView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36FD9BFC70510DD6C83FA83A /* ConfigView.swift */; };
 		70AA18BDC27D6B1B10D0893D /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B137E118A7C91116DA1EFD /* HomeView.swift */; };
 		7AABD55BD2636029379715E4 /* LatencyTester.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270D71EE7BD8824916C528EE /* LatencyTester.swift */; };
+		951532C275EFDB594610DA8E /* Engine-Licenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1F5784A0E206350B5ACB7C89 /* Engine-Licenses.txt */; };
 		A406FDFBA89008CF4C4E6240 /* ProxyNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A1795A88FA1B73D58CBB9E /* ProxyNode.swift */; };
 		A63B59CDA8422FD5730477C2 /* ConfigParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA1D0837496A7B4520A73CF /* ConfigParser.swift */; };
 		A906705F6474FC2084C9C0A4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */; };
 		B2638A0E4F7BB71366724B99 /* ProxyURIParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE87183F786DA7CD35AF924E /* ProxyURIParser.swift */; };
 		B80C5405E53A2C6BBE7248DC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B704C726456D33EB6D787D /* SettingsView.swift */; };
+		CFE86ACB103D8FEEC8E1B415 /* PacketEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1192E5F42E93251548F360B0 /* PacketEngine.swift */; };
 		DD1088BE12CAEF74461FE51A /* SkyRocketCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 05AFB75D798FB74AED770313 /* SkyRocketCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		DE9489AB7CC07B07D7746504 /* SkyRocketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F6B72CBE6E7D35E7A0435908 /* SkyRocketTunnel.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		E3E4305F0FA7BCD704DAE253 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 714863AF2263F19806DB6DF5 /* PacketTunnelProvider.swift */; };
@@ -112,7 +113,9 @@
 		01B8E6770C20CD60F13AD0FC /* TunnelAndLatencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelAndLatencyTests.swift; sourceTree = "<group>"; };
 		0565664200C63A11F4401D47 /* SkyRocketTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SkyRocketTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		05AFB75D798FB74AED770313 /* SkyRocketCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SkyRocketCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		1192E5F42E93251548F360B0 /* PacketEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketEngine.swift; sourceTree = "<group>"; };
 		1AE97A1838CAB5350CEDCF3A /* TunnelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelController.swift; sourceTree = "<group>"; };
+		1F5784A0E206350B5ACB7C89 /* Engine-Licenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Engine-Licenses.txt"; sourceTree = "<group>"; };
 		270D71EE7BD8824916C528EE /* LatencyTester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyTester.swift; sourceTree = "<group>"; };
 		30B137E118A7C91116DA1EFD /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		32A1795A88FA1B73D58CBB9E /* ProxyNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyNode.swift; sourceTree = "<group>"; };
@@ -130,7 +133,6 @@
 		7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		919AFE25F76C708743A4A141 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9C8483D9368A8E15C7CBE920 /* SubscriptionParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionParser.swift; sourceTree = "<group>"; };
-		A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */ = {isa = PBXFileReference; path = SkyRocket.production.entitlements.example; sourceTree = "<group>"; };
 		A6BF23D548D3852E247F917B /* TelemetryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryModels.swift; sourceTree = "<group>"; };
 		AE87183F786DA7CD35AF924E /* ProxyURIParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyURIParser.swift; sourceTree = "<group>"; };
 		AEA1D0837496A7B4520A73CF /* ConfigParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigParser.swift; sourceTree = "<group>"; };
@@ -289,8 +291,8 @@
 			isa = PBXGroup;
 			children = (
 				7DF6377C2EDA9A7EF2990312 /* Assets.xcassets */,
+				1F5784A0E206350B5ACB7C89 /* Engine-Licenses.txt */,
 				919AFE25F76C708743A4A141 /* Info.plist */,
-				A2B6AE5CA0B901922359493B /* SkyRocket.production.entitlements.example */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -309,6 +311,7 @@
 		DA371E932A3C99559186F593 /* Tunnel */ = {
 			isa = PBXGroup;
 			children = (
+				1192E5F42E93251548F360B0 /* PacketEngine.swift */,
 				1AE97A1838CAB5350CEDCF3A /* TunnelController.swift */,
 			);
 			path = Tunnel;
@@ -392,6 +395,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = C13EFD5368F8127DBB089357 /* Build configuration list for PBXNativeTarget "SkyRocketCore" */;
 			buildPhases = (
+				BBE3E55EA19163FC72365858 /* Build packet engine */,
 				09BBD6F2460DE0FF0086F27C /* Sources */,
 			);
 			buildRules = (
@@ -479,11 +483,34 @@
 			buildActionMask = 2147483647;
 			files = (
 				A906705F6474FC2084C9C0A4 /* Assets.xcassets in Resources */,
-				167613DBF68AA2D9D69DA364 /* SkyRocket.production.entitlements.example in Resources */,
+				951532C275EFDB594610DA8E /* Engine-Licenses.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		BBE3E55EA19163FC72365858 /* Build packet engine */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build packet engine";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/libSkyEngine.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "bash \"$SRCROOT/Engine/build.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		09BBD6F2460DE0FF0086F27C /* Sources */ = {
@@ -492,6 +519,7 @@
 			files = (
 				A63B59CDA8422FD5730477C2 /* ConfigParser.swift in Sources */,
 				7AABD55BD2636029379715E4 /* LatencyTester.swift in Sources */,
+				CFE86ACB103D8FEEC8E1B415 /* PacketEngine.swift in Sources */,
 				A406FDFBA89008CF4C4E6240 /* ProxyNode.swift in Sources */,
 				B2638A0E4F7BB71366724B99 /* ProxyURIParser.swift in Sources */,
 				2043798DD53BA212004C49EB /* RoutingModels.swift in Sources */,
@@ -567,6 +595,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SkyRocket.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = SkyRocketMac.entitlements;
 				INFOPLIST_FILE = Sources/SkyRocketTunnel/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -578,7 +608,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app.tunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID).tunnel";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -610,6 +640,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SkyRocket.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = SkyRocketMac.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = Sources/SkyRocket/Resources/Info.plist;
@@ -621,7 +653,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -630,12 +662,14 @@
 		4CF0B367169B85DB124BC6CC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INSTALL_PATH = "@rpath";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -647,7 +681,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.core;
+				OTHER_LDFLAGS = "$(inherited) -lSkyEngine -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID).core";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -688,11 +723,9 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGNING_REQUIRED = NO;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -715,17 +748,20 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
+				SKY_APP_GROUP = "group.$(SKY_APP_ID)";
+				SKY_APP_ID = com.skyrocket.app;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Engine/Bridge";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.9;
 			};
@@ -736,6 +772,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SkyRocket.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = SkyRocketMac.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = Sources/SkyRocket/Resources/Info.plist;
@@ -747,7 +785,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -786,11 +824,9 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGNING_REQUIRED = NO;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -807,16 +843,19 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
+				SKY_APP_GROUP = "group.$(SKY_APP_ID)";
+				SKY_APP_ID = com.skyrocket.app;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Engine/Bridge";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.9;
 			};
@@ -845,12 +884,14 @@
 		7A4552F6CF2183DC2DE04CA9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INSTALL_PATH = "@rpath";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -862,7 +903,8 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.core;
+				OTHER_LDFLAGS = "$(inherited) -lSkyEngine -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID).core";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -874,6 +916,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = SkyRocket.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = SkyRocketMac.entitlements;
 				INFOPLIST_FILE = Sources/SkyRocketTunnel/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -885,7 +929,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.skyrocket.app.tunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SKY_APP_ID).tunnel";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";

@@ -1,142 +1,119 @@
 import Foundation
 import NetworkExtension
 
-public struct TunnelConfigurationPayload: Codable, Equatable, Sendable {
-    public var node: ProxyNode
-    public var routingMode: RoutingMode
-    public var activeScene: ScenePreset
-    public var rules: [RoutingRule]
-    public var dnsConfig: DNSConfig
-    public var localHTTPPort: Int
-    public var localSOCKS5Port: Int
-    public var onDemandEnabled: Bool
-
-    public init(
-        node: ProxyNode,
-        routingMode: RoutingMode,
-        activeScene: ScenePreset,
-        rules: [RoutingRule],
-        dnsConfig: DNSConfig,
-        localHTTPPort: Int,
-        localSOCKS5Port: Int,
-        onDemandEnabled: Bool
-    ) {
-        self.node = node
-        self.routingMode = routingMode
-        self.activeScene = activeScene
-        self.rules = rules
-        self.dnsConfig = dnsConfig
-        self.localHTTPPort = localHTTPPort
-        self.localSOCKS5Port = localSOCKS5Port
-        self.onDemandEnabled = onDemandEnabled
-    }
-
-    public func toProviderDictionary() -> [String: Any] {
-        guard let data = try? JSONEncoder().encode(self) else { return [:] }
-        return ["skyrocket_payload": data]
-    }
-
-    public static func fromProviderDictionary(_ dict: [String: Any]?) -> TunnelConfigurationPayload? {
-        guard let data = dict?["skyrocket_payload"] as? Data else { return nil }
-        return try? JSONDecoder().decode(TunnelConfigurationPayload.self, from: data)
-    }
+@MainActor
+public protocol TunnelControlling {
+    var state: ConnectionState { get }
+    var connectedDate: Date? { get }
+    var failure: TunnelFailure? { get }
+    func restore() async throws
+    func start(configuration: TunnelConfigurationPayload) async throws
+    func stop() async throws
+    func snapshot(_ completion: @escaping @MainActor (Data?) -> Void)
 }
 
-public protocol TunnelControlling: Sendable {
-    func start(configuration: TunnelConfigurationPayload) async throws -> TunnelEngineMode
-    func stop() async
-    func updateConfiguration(_ configuration: TunnelConfigurationPayload) async
-}
-
-/// Attempts real `NETunnelProviderManager` when signed with NetworkExtension entitlements,
-/// and seamlessly falls back to local/simulated tunnel control on iOS Simulator or unsigned macOS builds.
-public actor HybridTunnelController: TunnelControlling {
-    private let tunnelBundleIdentifier: String
-    private let preferSystemExtension: Bool
-    private var activeSystemManager: NETunnelProviderManager?
-    private var activeMode: TunnelEngineMode = .localSimulated
-    private var currentConfiguration: TunnelConfigurationPayload?
-
-    public init(
-        tunnelBundleIdentifier: String = "com.skyrocket.app.tunnel",
-        preferSystemExtension: Bool = true
-    ) {
-        self.tunnelBundleIdentifier = tunnelBundleIdentifier
-        self.preferSystemExtension = preferSystemExtension
+@MainActor
+public final class SystemTunnelController: TunnelControlling {
+    private var manager: NETunnelProviderManager?
+    private var providerID: String { (Bundle.main.bundleIdentifier ?? "") + ".tunnel" }
+    private var session: String? {
+        let proto = manager?.protocolConfiguration as? NETunnelProviderProtocol
+        return proto?.providerConfiguration?["session"] as? String
     }
 
-    public func start(configuration: TunnelConfigurationPayload) async throws -> TunnelEngineMode {
-        currentConfiguration = configuration
+    public var connectedDate: Date? { manager?.connection.connectedDate }
+    public var failure: TunnelFailure? {
+        guard let session else { return nil }
+        return try? TunnelFiles().reason(session: session)
+    }
 
-        #if targetEnvironment(simulator)
-        // iOS Simulator cannot host NEPacketTunnelProvider; fall back immediately.
-        activeMode = .localSimulated
-        return .localSimulated
-        #else
-        if preferSystemExtension {
-            do {
-                let manager = try await loadOrCreateManager(configuration: configuration)
-                try manager.connection.startVPNTunnel()
-                activeSystemManager = manager
-                activeMode = .systemPacketTunnel
-                return .systemPacketTunnel
-            } catch {
-                // Unsigned/ad-hoc macOS or missing NetworkExtension entitlement -> graceful local fallback
-                activeSystemManager = nil
-                activeMode = .localSimulated
-                return .localSimulated
-            }
-        } else {
-            activeMode = .localSimulated
-            return .localSimulated
+    public var state: ConnectionState {
+        switch manager?.connection.status {
+        case .connected: return session == nil ? .failed : .connected
+        case .connecting, .reasserting: return .connecting
+        case .disconnecting: return .disconnecting
+        default: return .disconnected
+        }
+    }
+
+    public func restore() async throws {
+        #if !targetEnvironment(simulator)
+        let managers = try await NETunnelProviderManager.loadAllFromPreferences()
+        manager = managers.first {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerID
         }
         #endif
     }
 
-    public func stop() async {
-        if let manager = activeSystemManager {
-            manager.connection.stopVPNTunnel()
-            activeSystemManager = nil
-        }
-        currentConfiguration = nil
-    }
-
-    public func updateConfiguration(_ configuration: TunnelConfigurationPayload) async {
-        currentConfiguration = configuration
-        if let manager = activeSystemManager,
-           let session = manager.connection as? NETunnelProviderSession,
-           let data = try? JSONEncoder().encode(configuration) {
-            try? session.sendProviderMessage(data) { _ in }
-        }
-    }
-
-    #if !targetEnvironment(simulator)
-    private func loadOrCreateManager(configuration: TunnelConfigurationPayload) async throws -> NETunnelProviderManager {
-        let managers = try await NETunnelProviderManager.loadAllFromPreferences()
-        let manager = managers.first(where: {
-            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == tunnelBundleIdentifier
-        }) ?? NETunnelProviderManager()
-
+    public func start(configuration: TunnelConfigurationPayload) async throws {
+        #if targetEnvironment(simulator)
+        throw TunnelFailure.simulator
+        #else
+        try await restore()
+        guard state == .disconnected else { throw TunnelFailure.startup }
+        let files = try TunnelFiles()
+        let profile = manager ?? NETunnelProviderManager()
         let proto = NETunnelProviderProtocol()
-        proto.providerBundleIdentifier = tunnelBundleIdentifier
+        proto.providerBundleIdentifier = providerID
         proto.serverAddress = configuration.node.addressDisplay
-        proto.providerConfiguration = configuration.toProviderDictionary()
-
-        manager.localizedDescription = "skynet"
-        manager.protocolConfiguration = proto
-        manager.isEnabled = true
-        manager.isOnDemandEnabled = configuration.onDemandEnabled
-        if configuration.onDemandEnabled {
-            let connectRule = NEOnDemandRuleConnect()
-            connectRule.interfaceTypeMatch = .any
-            manager.onDemandRules = [connectRule]
-        } else {
-            manager.onDemandRules = []
+        proto.providerConfiguration = ["session": configuration.id.uuidString]
+        proto.includeAllNetworks = true
+        proto.excludeLocalNetworks = false
+        profile.protocolConfiguration = proto
+        profile.localizedDescription = "skynet"
+        profile.isEnabled = true
+        profile.isOnDemandEnabled = false
+        profile.onDemandRules = []
+        try await profile.saveToPreferences()
+        try await profile.loadFromPreferences()
+        manager = profile
+        do {
+            try files.save(configuration)
+            try profile.connection.startVPNTunnel()
+            var began = false
+            for _ in 0..<125 {
+                switch state {
+                case .connected: return
+                case .connecting: began = true
+                case .disconnected where !began && failure == nil: break
+                default: throw failure ?? TunnelFailure.startup
+                }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            throw failure ?? TunnelFailure.timeout
+        } catch {
+            profile.connection.stopVPNTunnel()
+            files.clear()
+            throw error
         }
-
-        try await manager.saveToPreferences()
-        try await manager.loadFromPreferences()
-        return manager
+        #endif
     }
-    #endif
+
+    public func stop() async throws {
+        manager?.connection.stopVPNTunnel()
+        for _ in 0..<50 {
+            if state == .disconnected {
+                try? TunnelFiles().clear()
+                return
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw TunnelFailure.timeout
+    }
+
+    public func snapshot(_ completion: @escaping @MainActor (Data?) -> Void) {
+        guard state == .connected, let session,
+              let connection = manager?.connection as? NETunnelProviderSession else {
+            completion(nil)
+            return
+        }
+        do {
+            try connection.sendProviderMessage(Data(session.utf8)) { [weak self] data in
+                Task { @MainActor in
+                    guard self?.session == session, self?.state == .connected else { return }
+                    completion(data)
+                }
+            }
+        } catch { completion(nil) }
+    }
 }

@@ -10,6 +10,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
+    SWIFT_INCLUDE_PATHS: "$(SRCROOT)/Engine/Bridge"
     SDKROOT: auto
     SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
     SUPPORTS_MACCATALYST: NO
@@ -18,13 +19,13 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
-    CODE_SIGN_IDENTITY: "-"
-    CODE_SIGNING_REQUIRED: NO
+    SKY_APP_ID: com.skyrocket.app
+    SKY_APP_GROUP: "group.$(SKY_APP_ID)"
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     GENERATE_INFOPLIST_FILE: YES
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
 
 targets:
   SkyRocketCore:
@@ -32,9 +33,18 @@ targets:
     platform: iOS
     sources:
       - path: Sources/SkyRocketCore
+    preBuildScripts:
+      - name: Build packet engine
+        script: bash "$SRCROOT/Engine/build.sh"
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - "$(BUILT_PRODUCTS_DIR)/libSkyEngine.a"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.skyrocket.core
+        PRODUCT_BUNDLE_IDENTIFIER: "$(SKY_APP_ID).core"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        OTHER_LDFLAGS: '$(inherited) -lSkyEngine -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv'
         DEFINES_MODULE: YES
         SKIP_INSTALL: YES
         INSTALL_PATH: "@rpath"
@@ -57,6 +67,7 @@ targets:
       path: Sources/SkyRocketTunnel/Info.plist
       properties:
         CFBundleDisplayName: skynet Tunnel
+        SkyAppGroup: "$(SKY_APP_GROUP)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -67,7 +78,9 @@ targets:
         embed: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.skyrocket.app.tunnel
+        PRODUCT_BUNDLE_IDENTIFIER: "$(SKY_APP_ID).tunnel"
+        CODE_SIGN_ENTITLEMENTS: SkyRocket.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": SkyRocketMac.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS:
@@ -88,6 +101,8 @@ targets:
       path: Sources/SkyRocket/Resources/Info.plist
       properties:
         CFBundleDisplayName: skynet
+        SkyAppGroup: "$(SKY_APP_GROUP)"
+        NSLocalNetworkUsageDescription: Connect to your selected proxy when it is on your local network.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.utilities
@@ -112,7 +127,9 @@ targets:
         codeSign: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.skyrocket.app
+        PRODUCT_BUNDLE_IDENTIFIER: "$(SKY_APP_ID)"
+        CODE_SIGN_ENTITLEMENTS: SkyRocket.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": SkyRocketMac.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"

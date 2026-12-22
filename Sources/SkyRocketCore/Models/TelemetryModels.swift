@@ -12,11 +12,6 @@ public enum ConnectionState: String, Codable, Equatable, Sendable {
     }
 }
 
-public enum TunnelEngineMode: String, Codable, Equatable, Sendable {
-    case systemPacketTunnel = "System NE"
-    case localSimulated = "Local Engine"
-}
-
 public struct TrafficStats: Codable, Equatable, Sendable {
     public var uploadBytesPerSec: Int64
     public var downloadBytesPerSec: Int64
@@ -45,47 +40,25 @@ public struct TrafficStats: Codable, Equatable, Sendable {
     }
 }
 
-public struct ConnectionLogEntry: Identifiable, Codable, Equatable, Sendable {
-    public var id: UUID
-    public var timestamp: Date
-    public var targetHost: String
-    public var targetPort: Int
-    public var protocolName: String
-    public var matchedRule: String
-    public var policy: RulePolicy
-    public var nodeName: String
-    public var latencyMs: Int
-    public var bytesUp: Int64
-    public var bytesDown: Int64
+public struct ConnectionLogEntry: Decodable, Equatable, Identifiable, Sendable {
+    public let id: Int
+    public let transport: String
+    public let port: Int
+    public let started: TimeInterval
+    public let up, down: Int64
 
-    public init(
-        id: UUID = UUID(),
-        timestamp: Date = Date(),
-        targetHost: String,
-        targetPort: Int = 443,
-        protocolName: String = "TCP",
-        matchedRule: String,
-        policy: RulePolicy,
-        nodeName: String,
-        latencyMs: Int,
-        bytesUp: Int64,
-        bytesDown: Int64
-    ) {
-        self.id = id
-        self.timestamp = timestamp
-        self.targetHost = targetHost
-        self.targetPort = targetPort
-        self.protocolName = protocolName
-        self.matchedRule = matchedRule
-        self.policy = policy
-        self.nodeName = nodeName
-        self.latencyMs = latencyMs
-        self.bytesUp = bytesUp
-        self.bytesDown = bytesDown
+    enum CodingKeys: String, CodingKey {
+        case id = "ID", transport = "Transport", port = "Port", started = "Started", up = "Up", down = "Down"
     }
+}
 
-    public var totalBytes: Int64 {
-        bytesUp + bytesDown
+struct ForwardingSnapshot: Decodable {
+    let up, down: Int64
+    let active, total, blocked: Int
+    let recent: [ConnectionLogEntry]
+
+    enum CodingKeys: String, CodingKey {
+        case up = "Up", down = "Down", active = "Active", total = "Total", blocked = "Blocked", recent = "Recent"
     }
 }
 

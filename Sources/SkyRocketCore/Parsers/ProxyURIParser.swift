@@ -203,8 +203,13 @@ public enum ProxyURIParser {
 
         let method = (json["scy"] as? String) ?? (json["security"] as? String) ?? "auto"
         let netRaw = ((json["net"] as? String) ?? "tcp").lowercased()
-        let network = TransportNetwork(rawValue: netRaw) ?? .tcp
+        guard let network = TransportNetwork(rawValue: netRaw) else {
+            throw ProxyURIError.invalidFormat("Unsupported VMess transport")
+        }
         let tlsRaw = ((json["tls"] as? String) ?? "").lowercased()
+        guard ["", "none", "0", "false", "1", "true", "tls"].contains(tlsRaw) else {
+            throw ProxyURIError.invalidFormat("Unsupported VMess security")
+        }
         let tls = tlsRaw == "tls" || tlsRaw == "1" || tlsRaw == "true"
         let wsHost = (json["host"] as? String) ?? ""
         let wsPath = (json["path"] as? String) ?? ""
@@ -265,9 +270,14 @@ public enum ProxyURIParser {
         let params = queryMap(components.queryItems)
         let method = params["encryption"] ?? "none"
         let security = (params["security"] ?? "").lowercased()
-        let tls = security == "tls" || security == "reality" || security == "xtls"
+        guard ["", "none", "tls"].contains(security), params["pbk"] == nil else {
+            throw ProxyURIError.invalidFormat("Unsupported VLESS security")
+        }
+        let tls = security == "tls"
         let netRaw = (params["type"] ?? "tcp").lowercased()
-        let network = TransportNetwork(rawValue: netRaw) ?? .tcp
+        guard let network = TransportNetwork(rawValue: netRaw) else {
+            throw ProxyURIError.invalidFormat("Unsupported VLESS transport")
+        }
         let sni = params["sni"] ?? params["peer"] ?? ""
         let wsPath = params["path"] ?? ""
         let wsHost = params["host"] ?? ""
@@ -327,11 +337,16 @@ public enum ProxyURIParser {
         let params = queryMap(components.queryItems)
         let sni = params["sni"] ?? params["peer"] ?? ""
         let netRaw = (params["type"] ?? "tcp").lowercased()
-        let network = TransportNetwork(rawValue: netRaw) ?? .tcp
+        guard let network = TransportNetwork(rawValue: netRaw) else {
+            throw ProxyURIError.invalidFormat("Unsupported Trojan transport")
+        }
         let wsPath = params["path"] ?? ""
         let wsHost = params["host"] ?? ""
         let allowInsecure = params["allowInsecure"] == "1" || params["allowInsecure"]?.lowercased() == "true"
         let security = (params["security"] ?? "tls").lowercased()
+        guard ["none", "tls"].contains(security) else {
+            throw ProxyURIError.invalidFormat("Unsupported Trojan security")
+        }
         let tls = security != "none"
         let name = components.fragment.flatMap { $0.isEmpty ? nil : $0 } ?? "\(host):\(port)"
 

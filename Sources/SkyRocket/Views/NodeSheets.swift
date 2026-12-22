@@ -33,8 +33,8 @@ struct NodeEditorSheet: View {
         _portText = State(initialValue: String(existingNode?.port ?? 443))
         _username = State(initialValue: existingNode?.username ?? "")
         _password = State(initialValue: existingNode?.password ?? "")
-        _uuid = State(initialValue: existingNode?.uuid ?? UUID().uuidString.lowercased())
-        _method = State(initialValue: existingNode?.method ?? "aes-256-gcm")
+        _uuid = State(initialValue: existingNode?.uuid ?? "")
+        _method = State(initialValue: existingNode?.method ?? "none")
         _alterIdText = State(initialValue: String(existingNode?.alterId ?? 0))
         _network = State(initialValue: existingNode?.network ?? .tcp)
         _tls = State(initialValue: existingNode?.tls ?? true)
@@ -111,11 +111,11 @@ struct NodeEditorSheet: View {
                         Toggle("TLS", isOn: $tls)
                         if tls {
                             TextField("SNI / Peer", text: $sni)
-                            Toggle("Allow Insecure Certificate", isOn: $allowInsecure)
+                            if allowInsecure { Toggle("Insecure (unsupported)", isOn: $allowInsecure) }
                         }
                         if protocolType != .http {
                             Picker("Transport", selection: $network) {
-                                ForEach(TransportNetwork.allCases) { net in
+                                ForEach([TransportNetwork.tcp, .ws]) { net in
                                     Text(net.displayName).tag(net)
                                 }
                             }
@@ -159,6 +159,7 @@ struct NodeEditorSheet: View {
                             wsHost: wsHost,
                             allowInsecure: allowInsecure,
                             flow: flow,
+                            obfs: existingNode?.obfs ?? "",
                             groupName: groupName,
                             subscriptionId: existingNode?.subscriptionId,
                             latencyMs: existingNode?.latencyMs,
