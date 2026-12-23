@@ -25,8 +25,10 @@ import java.util.concurrent.atomic.AtomicLong
 
 class ResponsivenessTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    @Volatile private var phase = "start"
 
     private fun open(tab: String, content: String) {
+        phase = "open $tab"
         val button = ui.onNode(hasText(tab) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
         button.performClick()
         button.assertIsSelected()
@@ -45,7 +47,9 @@ class ResponsivenessTest {
             var last = SystemClock.uptimeMillis()
             override fun run() {
                 val now = SystemClock.uptimeMillis()
-                worstGap.set(maxOf(worstGap.get(), now - last))
+                val gap = now - last
+                if (gap > 1_000) Log.w("SkynetStress", "$phase: mainGapMs=$gap")
+                worstGap.set(maxOf(worstGap.get(), gap))
                 last = now
                 handler.postDelayed(this, 100)
             }
@@ -54,17 +58,20 @@ class ResponsivenessTest {
         try {
             repeat(6) { round ->
                 open("Config", "Offline rule preview")
+                phase = "edit preview"
                 val input = ui.onNode(hasSetTextAction())
                 input.performClick().assertIsFocused()
                 val target = "host$round.example.invalid"
                 input.performTextReplacement(target)
                 input.assertTextContains(target)
                 if (round % 2 == 0) {
+                    phase = "stop and resume"
                     ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
                     ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
                     input.assertTextContains(target)
                 }
                 open("Settings", "Connection")
+                phase = "focus resolver"
                 ui.onNode(hasSetTextAction()).performClick().assertIsFocused()
                 open("Data", "Clear")
                 open("Home", "Uptime")

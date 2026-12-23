@@ -1,17 +1,23 @@
 package app.skynet.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,12 +60,21 @@ fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Mod
     ) {
         Text("Config", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Preview only · VPN uses global proxy", color = Color.Gray, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoutingMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = state.routingMode == mode,
-                    onClick = { store.setRoutingMode(mode) },
-                    label = { Text(mode.name) }
+                val selected = state.routingMode == mode
+                val shape = RoundedCornerShape(8.dp)
+                Text(
+                    mode.name,
+                    modifier = Modifier.weight(1f)
+                        .selectable(selected, role = Role.RadioButton) { store.setRoutingMode(mode) }
+                        .padding(vertical = 6.dp)
+                        .background(if (selected) Accent.copy(alpha = 0.12f) else CardColor, shape)
+                        .border(1.dp, if (selected) Accent else Hairline, shape)
+                        .padding(vertical = 7.dp),
+                    color = if (selected) Accent else Color.DarkGray,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -80,10 +97,20 @@ fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Mod
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(CardColor)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .toggleable(rule.isEnabled, role = Role.Switch) { store.toggleRule(rule) }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Switch(checked = rule.isEnabled, onCheckedChange = { store.toggleRule(rule) })
+                    // One accessible toggle per row; no separate animated control to
+                    // compose and measure for each rule as the keyboard changes height.
+                    Box(
+                        Modifier.size(44.dp, 26.dp)
+                            .background(if (rule.isEnabled) Accent else Color.LightGray, CircleShape)
+                            .padding(3.dp),
+                        contentAlignment = if (rule.isEnabled) Alignment.CenterEnd else Alignment.CenterStart
+                    ) {
+                        Box(Modifier.size(20.dp).background(CardColor, CircleShape))
+                    }
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text("${rule.type.raw} ${rule.value}".trim(), fontFamily = FontFamily.Monospace, fontSize = 13.sp, maxLines = 1)
                         if (rule.comment.isNotEmpty()) Text(rule.comment, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
