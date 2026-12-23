@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,14 +27,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skynet.core.RoutingMode
+import app.skynet.core.RuleMatchResult
 import app.skynet.core.SkynetStore
 import app.skynet.core.StoreState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modifier) {
-    var query by remember { mutableStateOf("api.github.com") }
-    val result = remember(query, state.rules, state.routingMode, state.settings.activeScene) {
-        if (query.isBlank()) null else store.evaluateRule(query)
+    val query = rememberTextFieldState("api.github.com")
+    val target = query.text.toString()
+    var result by remember { mutableStateOf<RuleMatchResult?>(null) }
+    LaunchedEffect(target, state.rules, state.routingMode, state.settings.activeScene) {
+        result = null
+        if (target.isNotBlank()) {
+            delay(120)
+            result = withContext(Dispatchers.Default) { store.evaluateRule(target) }
+        }
     }
     Column(
         modifier = modifier.fillMaxSize().background(CanvasColor).padding(16.dp),
@@ -53,13 +64,7 @@ fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Mod
         SkyCard(Modifier.fillMaxWidth(), 14.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Offline rule preview", fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    query,
-                    { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Domain or IP") },
-                    singleLine = true
-                )
+                SkyTextField(query, "Domain or IP")
                 result?.let {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PolicyBadge(it.policy)

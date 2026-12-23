@@ -1,59 +1,67 @@
 package app.skynet
 
 import android.app.Activity
-import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
+import app.skynet.core.SkynetStore
 import app.skynet.ui.SkynetRoot
 import app.skynet.ui.SkynetTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val store get() = (application as SkynetApplication).store
+    private var toggleJob: Job? = null
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val app = application as SkynetApplication
         lifecycleScope.launch {
-            if (result.resultCode == Activity.RESULT_OK) app.store.connect()
-            else app.store.refreshTunnel()
+            if (result.resultCode == Activity.RESULT_OK) store.await().connect()
+            else store.await().refreshTunnel()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = application as SkynetApplication
-        lifecycleScope.launch { app.store.observeTunnel() }
-        setContent {
-            val state by app.store.state.collectAsState()
-            SkynetTheme {
-                SkynetRoot(
-                    store = app.store,
-                    state = state,
-                    onToggleConnection = {
-                        lifecycleScope.launch {
-                            if (state.connectionState.isActive) {
-                                app.store.disconnect()
-                            } else {
-                                val prepare = VpnService.prepare(this@MainActivity)
-                                if (prepare != null) vpnPermission.launch(prepare)
-                                else app.store.connect()
-                            }
-                        }
-                    }
-                )
+        // Give Android a focusable window immediately, without exposing editable defaults.
+        setContentView(TextView(this).apply {
+            gravity = Gravity.CENTER
+            setText(R.string.app_name)
+        })
+        lifecycleScope.launch {
+            val ready = store.await()
+            setContent {
+                val state by ready.state.collectAsState()
+                SkynetTheme { SkynetRoot(ready, state) { toggle(ready) } }
+            }
+        }
+    }
+
+    private fun toggle(ready: SkynetStore) {
+        if (toggleJob?.isActive == true || ready.state.value.changingConnection) return
+        toggleJob = lifecycleScope.launch {
+            val state = ready.state.value
+            if (state.connectionState.isActive) {
+                ready.disconnect()
+            } else if (state.selectedNode == null) {
+                ready.connect() // Show the missing-node error without a permission prompt.
+            } else {
+                val prepare = withContext(Dispatchers.IO) { VpnService.prepare(this@MainActivity) }
+                if (prepare != null) vpnPermission.launch(prepare) else ready.connect()
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        val store = (application as SkynetApplication).store
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            store.refreshTunnel()
-        }
+        lifecycleScope.launch { store.await().refreshTunnel() }
     }
 }

@@ -1,10 +1,25 @@
 package app.skynet.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RuleEngineTest {
     private val engine = RuleEngine()
+
+    @Test
+    fun previewAcceptsOnlyNumericIpv6AndNeverLooksUpNames() {
+        val matcher = IPAddressMatcher
+        assertEquals(IPAddressMatcher.IPv6Address(0uL, 1uL), matcher.parseIPv6("::1"))
+        assertEquals(matcher.parseIPv6("2001:db8:0:0:0:0:0:5"), matcher.parseIPv6("2001:DB8::5"))
+        assertEquals(matcher.parseIPv6("::ffff:c000:201"), matcher.parseIPv6("::ffff:192.0.2.1"))
+        for (target in listOf("localhost", "example.invalid", "1::2::3", ":::", "1:2:3", "abcd::xyz", "1:2:3:4:5:6:7:8::")) {
+            assertNull(target, matcher.parseIPv6(target))
+        }
+        val rules = listOf(RoutingRule(type = RuleType.IpCidr6, value = "::/0", policy = RulePolicy.Reject))
+        assertEquals(RulePolicy.Direct, engine.evaluate("localhost", rules).policy)
+        assertEquals(RulePolicy.Reject, engine.evaluate("https://[2001:db8::5]:443/path", rules).policy)
+    }
 
     @Test
     fun domainExactSuffixAndKeywordMatching() {

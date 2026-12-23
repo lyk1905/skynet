@@ -4,24 +4,25 @@ import android.app.Application
 import app.skynet.core.SkynetStore
 import app.skynet.vpn.SystemVpnController
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import java.io.File
 
 class SkynetApplication : Application() {
-    lateinit var store: SkynetStore
-        private set
-    lateinit var vpnController: SystemVpnController
-        private set
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun onCreate() {
-        super.onCreate()
-        vpnController = SystemVpnController(this)
-        store = SkynetStore(
-            storageFile = File(filesDir, "skynet/state.json"),
-            tunnelController = vpnController,
-            scope = scope
-        )
+    // One initialization per process, even if the activity is recreated during restore.
+    // Neither filesDir / JSON decoding nor connectivity registration runs on the UI thread.
+    val store: Deferred<SkynetStore> by lazy {
+        scope.async {
+            SkynetStore(
+                storageFile = File(filesDir, "skynet/state.json"),
+                tunnelController = SystemVpnController(this@SkynetApplication),
+                scope = scope
+            ).also { store -> scope.launch { store.observeTunnel() } }
+        }
     }
 }

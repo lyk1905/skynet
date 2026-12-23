@@ -4,18 +4,29 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
@@ -81,6 +92,27 @@ fun SkyCard(modifier: Modifier = Modifier, padding: Dp = 15.dp, content: @Compos
             .border(1.dp, Hairline, RoundedCornerShape(14.dp))
             .padding(padding)
     ) { content() }
+}
+
+// Keep input and cursor state inside the editor. Switching tabs no longer needs
+// the legacy CoreTextField value/selection synchronization or floating-label animation.
+@Composable
+fun SkyTextField(state: TextFieldState, label: String, lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine) {
+    var focused by remember { mutableStateOf(false) }
+    val outline = if (focused) Accent else Color.Gray
+    BasicTextField(
+        state = state,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        lineLimits = lineLimits,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        cursorBrush = SolidColor(Accent),
+        decorator = { editor ->
+            Column(Modifier.border(1.dp, outline, RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                Text(label, fontSize = 12.sp, color = outline)
+                editor()
+            }
+        }
+    )
 }
 
 fun protocolColor(protocol: ProxyProtocol) = when (protocol) {

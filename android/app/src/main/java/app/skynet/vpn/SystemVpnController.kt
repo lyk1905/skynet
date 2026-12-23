@@ -18,8 +18,8 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
     init {
-        refreshVpnCache()
         val request = NetworkRequest.Builder()
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
             .build()
         connectivity?.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
@@ -29,6 +29,7 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) cachedVpnActive = true
             }
         })
+        refreshVpnCache()
     }
 
     override val connectedDateMillis: Long?
@@ -39,7 +40,7 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
 
     override val state: ConnectionState
         get() {
-            val vpnUp = isSystemVpnActive()
+            val vpnUp = cachedVpnActive
             VpnRuntime.systemVpnUp = vpnUp
             return when {
                 vpnUp && VpnRuntime.state == ConnectionState.Connected && VpnRuntime.handle != 0L -> ConnectionState.Connected
@@ -52,7 +53,8 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
         }
 
     override suspend fun restore() {
-        if (!isSystemVpnActive() && VpnRuntime.state == ConnectionState.Connected) {
+        refreshVpnCache()
+        if (!cachedVpnActive && VpnRuntime.state == ConnectionState.Connected) {
             VpnRuntime.state = ConnectionState.Disconnected
             VpnRuntime.handle = 0
         }
@@ -70,14 +72,18 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
         VpnRuntime.state = ConnectionState.Connecting
         val intent = Intent(context, SkynetVpnService::class.java)
         context.startForegroundService(intent)
-        var began = false
         repeat(125) {
+            // The system's network callback can trail Builder.establish().
+            if (VpnRuntime.state == ConnectionState.Connected && !cachedVpnActive) {
+                refreshVpnCache()
+                if (!cachedVpnActive) {
+                    delay(200)
+                    return@repeat
+                }
+            }
             when (state) {
                 ConnectionState.Connected -> return
-                ConnectionState.Connecting -> began = true
-                ConnectionState.Disconnected -> if (began && failure == null) {
-                    throw IllegalStateException(TunnelFailure.Startup.message)
-                }
+                ConnectionState.Connecting -> Unit
                 else -> throw IllegalStateException(failure?.message ?: TunnelFailure.Startup.message)
             }
             delay(200)
@@ -89,7 +95,7 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
         VpnRuntime.state = ConnectionState.Disconnecting
         context.startService(Intent(context, SkynetVpnService::class.java).setAction(SkynetVpnService.ACTION_STOP))
         repeat(50) {
-            if (!isSystemVpnActive() && VpnRuntime.state != ConnectionState.Connected) {
+            if (!cachedVpnActive && VpnRuntime.handle == 0L) {
                 if (VpnRuntime.state != ConnectionState.Failed) {
                     VpnRuntime.state = ConnectionState.Disconnected
                 }
@@ -103,11 +109,6 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
     override fun snapshot(): String? {
         if (state != ConnectionState.Connected || VpnRuntime.handle == 0L || !EngineNative.loaded) return null
         return EngineNative.snapshot(VpnRuntime.handle)
-    }
-
-    fun isSystemVpnActive(): Boolean {
-        refreshVpnCache()
-        return cachedVpnActive
     }
 
     private fun refreshVpnCache() {

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import java.io.File
@@ -47,12 +49,13 @@ data class StoreState(
     val groupedNodes: List<NodeGroup>
         get() {
             val result = mutableListOf<NodeGroup>()
-            val defaultNodes = nodes.filter { it.subscriptionId == null }
+            val grouped = nodes.groupBy { it.subscriptionId }
+            val defaultNodes = grouped[null].orEmpty()
             if (defaultNodes.isNotEmpty() || subscriptions.isEmpty()) {
                 result += NodeGroup("Default", null, defaultNodes)
             }
             for (sub in subscriptions) {
-                result += NodeGroup(sub.name, sub, nodes.filter { it.subscriptionId == sub.id })
+                result += NodeGroup(sub.name, sub, grouped[sub.id].orEmpty())
             }
             return result
         }
@@ -75,7 +78,7 @@ class SkynetStore(
 
     private var lastSampleMillis: Long? = null
     private var clearedThrough = 0
-    private var sampleSequence = 0
+    private val tunnelMutex = Mutex()
     private var telemetryJob: Job? = null
     private var persistJob: Job? = null
     private val persistGeneration = AtomicInteger()
@@ -138,20 +141,26 @@ class SkynetStore(
         }
     }
 
-    suspend fun observeTunnel() {
-        if (telemetryJob != null || _state.value.changingConnection) return
+    // A refresh can enter both Binder and JNI. Serialize it with connection changes
+    // without ever making the activity wait synchronously for that work.
+    private suspend fun onTunnelWorker(block: suspend () -> Unit) = withContext(Dispatchers.IO) {
+        tunnelMutex.withLock { block() }
+    }
+
+    suspend fun observeTunnel() = onTunnelWorker {
+        if (telemetryJob != null) return@onTunnelWorker
         _state.update { it.copy(changingConnection = true) }
         try {
             tunnelController.restore()
             _state.update { it.copy(changingConnection = false) }
-            refreshTunnel()
+            refreshLocked()
             if (_state.value.settings.autoConnect && _state.value.connectionState == ConnectionState.Disconnected) {
-                connect()
+                connectLocked()
             }
         } catch (e: Exception) {
             _state.update { it.copy(changingConnection = false, lastErrorMessage = e.message) }
         }
-        telemetryJob = scope.launch(Dispatchers.Default) {
+        telemetryJob = scope.launch {
             while (true) {
                 delay(telemetryIntervalMs)
                 refreshTunnel()
@@ -163,7 +172,9 @@ class SkynetStore(
         if (_state.value.connectionState.isActive) disconnect() else connect()
     }
 
-    suspend fun connect() {
+    suspend fun connect() = onTunnelWorker { connectLocked() }
+
+    private suspend fun connectLocked() {
         val current = _state.value
         if (current.changingConnection) return
         if (current.connectionState != ConnectionState.Disconnected && current.connectionState != ConnectionState.Failed) return
@@ -180,21 +191,21 @@ class SkynetStore(
                 throw IllegalStateException(tunnelController.failure?.message ?: TunnelFailure.Startup.message)
             }
             _state.update { it.copy(changingConnection = false) }
-            refreshTunnel()
+            refreshLocked()
         } catch (e: Exception) {
             _state.update { it.copy(changingConnection = false) }
             fail(e.message ?: TunnelFailure.Startup.message)
         }
     }
 
-    suspend fun disconnect() {
+    suspend fun disconnect() = onTunnelWorker {
         val current = _state.value
-        if (current.changingConnection || current.connectionState == ConnectionState.Disconnected) return
+        if (current.changingConnection || current.connectionState == ConnectionState.Disconnected) return@onTunnelWorker
         _state.update { it.copy(changingConnection = true, connectionState = ConnectionState.Disconnecting) }
         try {
             tunnelController.stop()
             _state.update { it.copy(changingConnection = false) }
-            refreshTunnel()
+            refreshLocked()
         } catch (e: Exception) {
             _state.update {
                 it.copy(
@@ -233,7 +244,9 @@ class SkynetStore(
         }
     }
 
-    fun refreshTunnel() {
+    suspend fun refreshTunnel() = onTunnelWorker { refreshLocked() }
+
+    private fun refreshLocked() {
         if (_state.value.changingConnection) return
         val tunnelState = tunnelController.state
         val current = _state.value.connectionState
@@ -269,7 +282,6 @@ class SkynetStore(
         if (lastSampleMillis != null && System.currentTimeMillis() - lastSampleMillis!! > 4_000) {
             receiveTelemetry(null)
         }
-        sampleSequence += 1
         receiveTelemetry(tunnelController.snapshot())
     }
 
@@ -360,9 +372,9 @@ class SkynetStore(
         persist()
     }
 
-    fun importNodes(rawText: String, groupName: String = "Default"): SubscriptionParseResult {
+    suspend fun importNodes(rawText: String, groupName: String = "Default"): SubscriptionParseResult = withContext(Dispatchers.Default) {
         val parsed = SubscriptionParser.parse(rawText, groupName)
-        if (parsed.nodes.isEmpty()) return parsed
+        if (parsed.nodes.isEmpty()) return@withContext parsed
         _state.update {
             val nodes = it.nodes + parsed.nodes
             it.copy(
@@ -374,10 +386,10 @@ class SkynetStore(
             )
         }
         persist()
-        return parsed
+        parsed
     }
 
-    suspend fun addSubscription(name: String, url: String): Int {
+    suspend fun addSubscription(name: String, url: String): Int = withContext(Dispatchers.Default) {
         val content = subscriptionFetcher.fetch(url, _state.value.settings.userAgent)
         val sub = Subscription(name = name, url = url, lastUpdated = Instant.now().toString())
         val parsed = SubscriptionParser.parse(content, name, sub.id)
@@ -391,10 +403,10 @@ class SkynetStore(
             )
         }
         persist()
-        return parsed.nodes.size
+        parsed.nodes.size
     }
 
-    suspend fun refreshSubscription(subscription: Subscription): Int {
+    suspend fun refreshSubscription(subscription: Subscription): Int = withContext(Dispatchers.Default) {
         val content = subscriptionFetcher.fetch(subscription.url, _state.value.settings.userAgent)
         val parsed = SubscriptionParser.parse(content, subscription.name, subscription.id)
         _state.update {
@@ -409,7 +421,7 @@ class SkynetStore(
             )
         }
         persist()
-        return parsed.nodes.size
+        parsed.nodes.size
     }
 
     fun deleteSubscription(subscription: Subscription) {
@@ -424,11 +436,9 @@ class SkynetStore(
         persist()
     }
 
-    suspend fun testLatency(node: ProxyNode) {
+    suspend fun testLatency(node: ProxyNode) = withContext(Dispatchers.IO) {
         _state.update { it.copy(latencyStatuses = it.latencyStatuses + (node.id to LatencyStatus.Testing)) }
-        val result = withContext(Dispatchers.IO) {
-            latencyTester.test(node, LatencyTestMethod.TCP, _state.value.settings.latencyTestURL, _state.value.settings.latencyTimeoutSeconds)
-        }
+        val result = latencyTester.test(node, LatencyTestMethod.TCP, _state.value.settings.latencyTestURL, _state.value.settings.latencyTimeoutSeconds)
         _state.update {
             it.copy(
                 latencyStatuses = it.latencyStatuses + (node.id to result),
@@ -444,11 +454,7 @@ class SkynetStore(
         if (_state.value.isTestingAllLatency) return
         _state.update { it.copy(isTestingAllLatency = true) }
         try {
-            val nodes = _state.value.nodes
-            nodes.forEach { node ->
-                _state.update { it.copy(latencyStatuses = it.latencyStatuses + (node.id to LatencyStatus.Testing)) }
-            }
-            for (node in nodes) testLatency(node)
+            for (node in _state.value.nodes) testLatency(node)
         } finally {
             _state.update { it.copy(isTestingAllLatency = false) }
         }

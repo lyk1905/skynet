@@ -1,17 +1,26 @@
 package app.skynet.core
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.measureTimeMillis
 
 class StoreStressTest {
-    private class MockTunnelController : TunnelControlling {
+    private open class MockTunnelController : TunnelControlling {
         override var state: ConnectionState = ConnectionState.Disconnected
         override var connectedDateMillis: Long? = 1_700_000_000_000
         override var failure: TunnelFailure? = null
@@ -22,6 +31,66 @@ class StoreStressTest {
         }
         override suspend fun stop() { state = ConnectionState.Disconnected }
         override fun snapshot(): String? = data
+    }
+
+    @Test
+    fun slowSystemAndNativeCallsDoNotBlockCallerOrOverlap() = runBlocking {
+        val caller = Thread.currentThread()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val inFlight = AtomicInteger()
+        val reads = AtomicInteger()
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val controller = object : MockTunnelController() {
+            override suspend fun restore() { check(Thread.currentThread() != caller) }
+            override suspend fun start(configuration: TunnelConfigurationPayload) {
+                check(Thread.currentThread() != caller)
+                super.start(configuration)
+            }
+            override suspend fun stop() {
+                check(Thread.currentThread() != caller)
+                super.stop()
+            }
+            override fun snapshot(): String? {
+                check(Thread.currentThread() != caller)
+                check(inFlight.incrementAndGet() == 1)
+                reads.incrementAndGet()
+                entered.complete(Unit)
+                check(release.await(5, TimeUnit.SECONDS))
+                inFlight.decrementAndGet()
+                return super.snapshot()
+            }
+        }
+        try {
+            val store = SkynetStore(null, controller, scope = scope, telemetryIntervalMs = 60_000)
+            store.observeTunnel()
+            assertEquals(null, store.state.value.lastErrorMessage)
+            store.importNodes("socks5://127.0.0.1:1080#Test")
+            val connecting = launch { store.connect() }
+            withTimeout(5_000) { entered.await() }
+            // The caller can still edit settings while the native read is stalled.
+            store.setRoutingMode(RoutingMode.Proxy)
+            release.countDown()
+            connecting.join()
+            assertEquals(ConnectionState.Connected, store.state.value.connectionState)
+            (1..50).map { async { store.refreshTunnel() } }.awaitAll()
+            assertEquals(51, reads.get())
+            assertEquals(RoutingMode.Proxy, store.state.value.routingMode)
+            store.disconnect()
+            assertEquals(ConnectionState.Disconnected, store.state.value.connectionState)
+        } finally {
+            release.countDown()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun largeSubscriptionIsGroupedOnceWithoutDroppingNodes() = runBlocking {
+        val payload = (1..2_000).joinToString("\n") { "socks5://127.0.0.1:${10_000 + it}#N$it" }
+        val store = SkynetStore(null, MockTunnelController(), subscriptionFetcher = { _, _ -> payload })
+        assertEquals(2_000, store.addSubscription("Imported", "https://example.invalid"))
+        assertEquals(2_000, store.importNodes(payload).nodes.size)
+        assertEquals(listOf(2_000, 2_000), store.state.value.groupedNodes.map { it.nodes.size })
     }
 
     @Test

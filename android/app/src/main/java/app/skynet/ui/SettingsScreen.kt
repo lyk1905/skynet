@@ -10,17 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,7 +33,14 @@ import app.skynet.core.StoreState
 
 @Composable
 fun SettingsScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modifier) {
-    var dnsDraft by remember(state.settings.dnsConfig.dohURL) { mutableStateOf(state.settings.dnsConfig.dohURL) }
+    val dnsDraft = rememberTextFieldState(state.settings.dnsConfig.dohURL)
+    LaunchedEffect(dnsDraft) {
+        snapshotFlow { dnsDraft.text.toString() }.collect { url ->
+            if (url != store.state.value.settings.dnsConfig.dohURL) {
+                store.updateSettings { it.copy(dnsConfig = it.dnsConfig.copy(dohURL = url)) }
+            }
+        }
+    }
     var timeoutDraft by remember(state.settings.latencyTimeoutSeconds) {
         mutableFloatStateOf(state.settings.latencyTimeoutSeconds.toFloat())
     }
@@ -56,16 +64,7 @@ fun SettingsScreen(store: SkynetStore, state: StoreState, modifier: Modifier = M
                     )
                 }
                 Text("DNS over HTTPS via the selected proxy. Changes take effect on reconnect.", color = Color.Gray, fontSize = 12.sp)
-                OutlinedTextField(
-                    value = dnsDraft,
-                    onValueChange = { value ->
-                        dnsDraft = value
-                        store.updateSettings { it.copy(dnsConfig = it.dnsConfig.copy(dohURL = value)) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("HTTPS resolver URL") },
-                    singleLine = true
-                )
+                SkyTextField(dnsDraft, "HTTPS resolver URL")
             }
         }
         SkyCard(Modifier.fillMaxWidth()) {

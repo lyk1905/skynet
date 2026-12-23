@@ -1,7 +1,5 @@
 package app.skynet.core
 
-import java.net.InetAddress
-
 class RuleEngine {
     fun evaluate(
         target: String,
@@ -28,7 +26,8 @@ class RuleEngine {
         val targetLower = cleaned.lowercase()
         val parsedIPv4 = IPAddressMatcher.parseIPv4(targetLower)
         val parsedIPv6 = if (parsedIPv4 == null) IPAddressMatcher.parseIPv6(targetLower) else null
-        for (rule in rules.filter { it.isEnabled }) {
+        for (rule in rules) {
+            if (!rule.isEnabled) continue
             when (rule.type) {
                 RuleType.Domain -> if (targetLower == rule.value.trim().lowercase()) {
                     return RuleMatchResult(cleaned, rule.policy, rule, "Matched exact domain", elapsed(start))
@@ -109,17 +108,27 @@ object IPAddressMatcher {
     }
 
     fun parseIPv6(string: String): IPv6Address? {
-        return try {
-            val bytes = InetAddress.getByName(string).address
-            if (bytes.size != 16) return null
-            var high = 0uL
-            var low = 0uL
-            for (i in 0 until 8) high = (high shl 8) or (bytes[i].toUByte().toULong())
-            for (i in 8 until 16) low = (low shl 8) or (bytes[i].toUByte().toULong())
-            IPv6Address(high, low)
-        } catch (_: Exception) {
-            null
+        // Rule preview must never resolve a hostname, even for malformed input
+        // or a CIDR supplied in an imported rule.
+        if (string.length !in 2..45 || ':' !in string) return null
+        val address = if ('.' in string) {
+            val tail = parseIPv4(string.substringAfterLast(':')) ?: return null
+            string.substringBeforeLast(':') + ":${(tail shr 16).toString(16)}:${(tail and 0xffffu).toString(16)}"
+        } else string
+        fun words(part: String) = if (part.isEmpty()) emptyList() else part.split(':')
+        val left = words(address.substringBefore("::"))
+        val right = words(address.substringAfter("::", ""))
+        val omitted = 8 - left.size - right.size
+        if ("::" in address && omitted < 1) return null
+        if ("::" !in address && omitted != 0) return null
+        var high = 0uL
+        var low = 0uL
+        for (word in left + List(omitted) { "0" } + right) {
+            if (word.length !in 1..4 || word.any { it !in "0123456789abcdefABCDEF" }) return null
+            high = (high shl 16) or (low shr 48)
+            low = (low shl 16) or word.toULong(16)
         }
+        return IPv6Address(high, low)
     }
 
     fun matchesIPv6CIDR(ip: IPv6Address, cidr: String): Boolean {

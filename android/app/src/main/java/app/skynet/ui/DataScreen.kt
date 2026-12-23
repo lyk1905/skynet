@@ -9,14 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,13 +34,31 @@ import java.util.Date
 
 @Composable
 fun DataScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(CanvasColor)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
+    LazyColumn(modifier = modifier.fillMaxSize().background(CanvasColor).padding(16.dp)) {
+        item { SessionSummary(store, state) }
+        if (state.hasTelemetry && state.connectionLogs.isNotEmpty()) {
+            item { Spacer(Modifier.height(12.dp)) }
+            items(state.connectionLogs, key = { it.id }) { entry ->
+                val time = remember(entry.started) { DateFormat.getTimeInstance().format(Date(entry.started * 1000)) }
+                Row(Modifier.fillMaxWidth().background(CardColor).padding(horizontal = 16.dp, vertical = 5.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${entry.transport} · port ${entry.port}")
+                        Text(time, color = Color.Gray, fontSize = 12.sp)
+                    }
+                    Text(
+                        "↑ ${ByteFormatter.formatBytes(entry.up)}  ↓ ${ByteFormatter.formatBytes(entry.down)}",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionSummary(store: SkynetStore, state: StoreState) {
+    Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Data", fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = { store.clearLogs() }, enabled = state.connectionLogs.isNotEmpty()) {
@@ -85,29 +104,6 @@ fun DataScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modif
                         "Connect to a working proxy to see traffic.",
                     color = Color.Gray
                 )
-            }
-        } else {
-            Spacer(Modifier.height(12.dp))
-            SkyCard(Modifier.fillMaxWidth(), 16.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    state.connectionLogs.forEach { entry ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${entry.transport} · port ${entry.port}")
-                                Text(
-                                    DateFormat.getTimeInstance().format(Date(entry.started * 1000)),
-                                    color = Color.Gray,
-                                    fontSize = 12.sp
-                                )
-                            }
-                            Text(
-                                "↑ ${ByteFormatter.formatBytes(entry.up)}  ↓ ${ByteFormatter.formatBytes(entry.down)}",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
             }
         }
     }

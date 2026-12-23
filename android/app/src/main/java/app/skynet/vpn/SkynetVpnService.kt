@@ -149,9 +149,14 @@ class SkynetVpnService : VpnService() {
         VpnRuntime.systemVpnUp = false
         try { tun?.close() } catch (_: Exception) {}
         tun = null
-        if (handle != 0L) {
-            try { EngineNative.close(handle) } catch (_: Exception) {}
-            handle = 0
+        val closingHandle = handle
+        handle = 0
+        if (closingHandle != 0L) {
+            // onStartCommand and onDestroy share the activity's main looper.
+            // The generation-specific handle remains safe across a reconnect.
+            thread(name = "skynet-vpn-close") {
+                try { EngineNative.close(closingHandle) } catch (_: Exception) {}
+            }
         }
         VpnRuntime.handle = 0
         VpnRuntime.connectedAtMillis = null

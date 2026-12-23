@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Add
@@ -25,7 +27,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +48,6 @@ import app.skynet.core.ByteFormatter
 import app.skynet.core.ConnectionState
 import app.skynet.core.ProxyNode
 import app.skynet.core.ProxyProtocol
-import app.skynet.core.ProxyURIParser
 import app.skynet.core.SkynetStore
 import app.skynet.core.StoreState
 import kotlinx.coroutines.launch
@@ -59,11 +59,70 @@ fun HomeScreen(
     onToggleConnection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menu by remember { mutableStateOf(false) }
     var showManual by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
     var showSub by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val groups = remember(state.nodes, state.subscriptions) { state.groupedNodes }
+    val selected = remember(state.nodes, state.selectedNodeId) { state.selectedNode }
+    LazyColumn(
+        modifier = modifier.fillMaxSize().background(CanvasColor).padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        item {
+            HomeHeader(
+                state, selected, onToggleConnection,
+                onTestAll = { scope.launch { store.testAllLatency() } },
+                onManual = { showManual = true },
+                onImport = { showImport = true },
+                onSubscription = { showSub = true }
+            )
+        }
+        groups.forEach { group ->
+            item {
+                Text(group.title.uppercase(), color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 7.dp))
+                if (group.nodes.isEmpty()) {
+                    SkyCard(Modifier.fillMaxWidth(), 0.dp) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("No servers in this group", color = Color.Gray)
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = { showManual = true }) { Text("Add Proxy Node") }
+                        }
+                    }
+                }
+            }
+            items(group.nodes, key = { it.id }) { node ->
+                NodeRow(store, state, node, selected?.id == node.id) { scope.launch { store.testLatency(node) } }
+            }
+        }
+    }
+
+    if (showManual) {
+        NodeEditorDialog(onDismiss = { showManual = false }) { store.addNode(it) }
+    }
+    if (showImport) {
+        TextImportDialog("Import URI", onDismiss = { showImport = false }) { text ->
+            scope.launch { store.importNodes(text) }
+        }
+    }
+    if (showSub) {
+        SubscriptionDialog(onDismiss = { showSub = false }) { name, url ->
+            scope.launch { store.addSubscription(name, url) }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader(
+    state: StoreState,
+    selected: ProxyNode?,
+    onToggleConnection: () -> Unit,
+    onTestAll: () -> Unit,
+    onManual: () -> Unit,
+    onImport: () -> Unit,
+    onSubscription: () -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
     val accent = when (state.connectionState) {
         ConnectionState.Connected -> Color(0xFF34C759)
         ConnectionState.Connecting, ConnectionState.Disconnecting -> Color(0xFFFF9500)
@@ -71,29 +130,22 @@ fun HomeScreen(
         ConnectionState.Disconnected -> Color.Gray
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(CanvasColor)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SkynetBrandIcon(28.dp)
             Spacer(Modifier.width(10.dp))
             Text("skynet", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { scope.launch { store.testAllLatency() } }, enabled = state.nodes.isNotEmpty()) {
+            IconButton(onClick = onTestAll, enabled = state.nodes.isNotEmpty() && !state.isTestingAllLatency) {
                 Icon(Icons.Outlined.Speed, contentDescription = "Test Latency")
             }
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Outlined.Add, contentDescription = "Add Node")
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Add Node Manually") }, onClick = { menu = false; showManual = true })
-                DropdownMenuItem(text = { Text("Import URI / Batch Paste") }, onClick = { menu = false; showImport = true })
-                DropdownMenuItem(text = { Text("Add Subscription URL") }, onClick = { menu = false; showSub = true })
+                DropdownMenuItem(text = { Text("Add Node Manually") }, onClick = { menu = false; onManual() })
+                DropdownMenuItem(text = { Text("Import URI / Batch Paste") }, onClick = { menu = false; onImport() })
+                DropdownMenuItem(text = { Text("Add Subscription URL") }, onClick = { menu = false; onSubscription() })
             }
         }
 
@@ -102,7 +154,7 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(state.connectionState.label, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = accent)
-                        val node = state.selectedNode
+                        val node = selected
                         if (node != null) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(node.name, color = Color.Gray, fontSize = 14.sp)
@@ -140,39 +192,6 @@ fun HomeScreen(
             }
         }
 
-        state.groupedNodes.forEach { group ->
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(group.title.uppercase(), color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                SkyCard(Modifier.fillMaxWidth(), 0.dp) {
-                    if (group.nodes.isEmpty()) {
-                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("No servers in this group", color = Color.Gray)
-                            Spacer(Modifier.height(8.dp))
-                            Button(onClick = { showManual = true }) { Text("Add Proxy Node") }
-                        }
-                    } else {
-                        Column {
-                            group.nodes.forEach { node ->
-                                NodeRow(store, state, node) { scope.launch { store.testLatency(node) } }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-    }
-
-    if (showManual) {
-        NodeEditorDialog(onDismiss = { showManual = false }) { store.addNode(it) }
-    }
-    if (showImport) {
-        TextImportDialog("Import URI", onDismiss = { showImport = false }) { store.importNodes(it) }
-    }
-    if (showSub) {
-        SubscriptionDialog(onDismiss = { showSub = false }) { name, url ->
-            scope.launch { store.addSubscription(name, url) }
-        }
     }
 }
 
@@ -186,12 +205,12 @@ private fun Metric(title: String, primary: String, secondary: String, modifier: 
 }
 
 @Composable
-private fun NodeRow(store: SkynetStore, state: StoreState, node: ProxyNode, onTestLatency: () -> Unit) {
-    val selected = state.selectedNode?.id == node.id
+private fun NodeRow(store: SkynetStore, state: StoreState, node: ProxyNode, selected: Boolean, onTestLatency: () -> Unit) {
     val latency = state.latencyStatuses[node.id]
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(CardColor)
             .clickable(enabled = !state.connectionState.isActive) { store.selectNode(node) }
             .background(if (selected) Accent.copy(alpha = 0.07f) else Color.Transparent)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -227,24 +246,24 @@ private fun NodeRow(store: SkynetStore, state: StoreState, node: ProxyNode, onTe
 
 @Composable
 private fun NodeEditorDialog(onDismiss: () -> Unit, onSave: (ProxyNode) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var host by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf("443") }
-    var protocol by remember { mutableStateOf(ProxyProtocol.vless) }
+    val name = remember { TextFieldState() }
+    val host = remember { TextFieldState() }
+    val port = remember { TextFieldState("443") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Node") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") })
-                OutlinedTextField(host, { host = it }, label = { Text("Host") })
-                OutlinedTextField(port, { port = it }, label = { Text("Port") })
+                SkyTextField(name, "Name")
+                SkyTextField(host, "Host")
+                SkyTextField(port, "Port")
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                val p = port.toIntOrNull() ?: return@TextButton
-                onSave(ProxyNode(name = name.ifBlank { "$host:$p" }, protocolType = protocol, host = host, port = p, tls = true, method = "none"))
+                val p = port.text.toString().toIntOrNull() ?: return@TextButton
+                val address = host.text.toString()
+                onSave(ProxyNode(name = name.text.toString().ifBlank { "$address:$p" }, protocolType = ProxyProtocol.vless, host = address, port = p, tls = true, method = "none"))
                 onDismiss()
             }) { Text("Save") }
         },
@@ -254,30 +273,30 @@ private fun NodeEditorDialog(onDismiss: () -> Unit, onSave: (ProxyNode) -> Unit)
 
 @Composable
 private fun TextImportDialog(title: String, onDismiss: () -> Unit, onImport: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
+    val text = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth(), minLines = 5) },
-        confirmButton = { TextButton(onClick = { onImport(text); onDismiss() }) { Text("Import") } },
+        text = { SkyTextField(text, "Proxy URIs", TextFieldLineLimits.MultiLine(5, 8)) },
+        confirmButton = { TextButton(onClick = { onImport(text.text.toString()); onDismiss() }) { Text("Import") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
 @Composable
 private fun SubscriptionDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
+    val name = remember { TextFieldState() }
+    val url = remember { TextFieldState() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Subscription") },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") })
-                OutlinedTextField(url, { url = it }, label = { Text("URL") })
+                SkyTextField(name, "Name")
+                SkyTextField(url, "URL")
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(name, url); onDismiss() }) { Text("Add") } },
+        confirmButton = { TextButton(onClick = { onAdd(name.text.toString(), url.text.toString()); onDismiss() }) { Text("Add") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
