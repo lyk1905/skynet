@@ -16,6 +16,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +32,10 @@ import app.skynet.core.StoreState
 
 @Composable
 fun SettingsScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modifier) {
+    var dnsDraft by remember(state.settings.dnsConfig.dohURL) { mutableStateOf(state.settings.dnsConfig.dohURL) }
+    var timeoutDraft by remember(state.settings.latencyTimeoutSeconds) {
+        mutableFloatStateOf(state.settings.latencyTimeoutSeconds.toFloat())
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -48,20 +57,27 @@ fun SettingsScreen(store: SkynetStore, state: StoreState, modifier: Modifier = M
                 }
                 Text("DNS over HTTPS via the selected proxy. Changes take effect on reconnect.", color = Color.Gray, fontSize = 12.sp)
                 OutlinedTextField(
-                    value = state.settings.dnsConfig.dohURL,
-                    onValueChange = { value -> store.updateSettings { it.copy(dnsConfig = it.dnsConfig.copy(dohURL = value)) } },
+                    value = dnsDraft,
+                    onValueChange = { value ->
+                        dnsDraft = value
+                        store.updateSettings { it.copy(dnsConfig = it.dnsConfig.copy(dohURL = value)) }
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("HTTPS resolver URL") }
+                    label = { Text("HTTPS resolver URL") },
+                    singleLine = true
                 )
             }
         }
         SkyCard(Modifier.fillMaxWidth()) {
             Column {
                 Text("TCP latency to proxy · not a forwarding check", fontWeight = FontWeight.SemiBold)
-                Text("Timeout ${"%.1f".format(state.settings.latencyTimeoutSeconds)} s", color = Color.Gray, fontSize = 12.sp)
+                Text("Timeout ${"%.1f".format(timeoutDraft)} s", color = Color.Gray, fontSize = 12.sp)
                 Slider(
-                    value = state.settings.latencyTimeoutSeconds.toFloat(),
-                    onValueChange = { value -> store.updateSettings { it.copy(latencyTimeoutSeconds = value.toDouble()) } },
+                    value = timeoutDraft,
+                    onValueChange = { timeoutDraft = it },
+                    onValueChangeFinished = {
+                        store.updateSettings { it.copy(latencyTimeoutSeconds = timeoutDraft.toDouble()) }
+                    },
                     valueRange = 1f..10f
                 )
             }

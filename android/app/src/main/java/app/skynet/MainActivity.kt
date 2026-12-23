@@ -51,6 +51,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        (application as SkynetApplication).store.refreshTunnel()
+        val store = (application as SkynetApplication).store
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            store.refreshTunnel()
+        }
     }
 }

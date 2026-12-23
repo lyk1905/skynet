@@ -3,6 +3,7 @@ package app.skynet.core
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 data class NodeGroup(
     val title: String,
@@ -75,6 +77,9 @@ class SkynetStore(
     private var clearedThrough = 0
     private var sampleSequence = 0
     private var telemetryJob: Job? = null
+    private var persistJob: Job? = null
+    private val persistGeneration = AtomicInteger()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         val loaded = storageFile?.takeIf { it.exists() }?.let {
@@ -108,10 +113,26 @@ class SkynetStore(
     }
 
     fun save() {
+        persistGeneration.incrementAndGet()
+        persistJob?.cancel()
+        writeSnapshot()
+    }
+
+    fun persist() {
+        val generation = persistGeneration.incrementAndGet()
+        persistJob?.cancel()
+        persistJob = ioScope.launch {
+            delay(180)
+            if (generation == persistGeneration.get()) writeSnapshot()
+        }
+    }
+
+    private fun writeSnapshot() {
         val file = storageFile ?: return
         try {
             file.parentFile?.mkdirs()
-            file.writeText(ConfigParser.json.encodeToString(snapshot()))
+            val payload = ConfigParser.json.encodeToString(snapshot())
+            file.writeText(payload)
         } catch (e: Exception) {
             _state.update { it.copy(lastErrorMessage = "Failed to save state: ${e.message}") }
         }
@@ -130,7 +151,7 @@ class SkynetStore(
         } catch (e: Exception) {
             _state.update { it.copy(changingConnection = false, lastErrorMessage = e.message) }
         }
-        telemetryJob = scope.launch {
+        telemetryJob = scope.launch(Dispatchers.Default) {
             while (true) {
                 delay(telemetryIntervalMs)
                 refreshTunnel()
@@ -298,17 +319,17 @@ class SkynetStore(
         val s = _state.value
         if (s.changingConnection || s.connectionState.isActive) return
         _state.update { it.copy(selectedNodeId = node.id) }
-        save()
+        persist()
     }
 
     fun setRoutingMode(mode: RoutingMode) {
         _state.update { it.copy(routingMode = mode) }
-        save()
+        persist()
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         _state.update { it.copy(settings = transform(it.settings).copy(latencyTestMethod = LatencyTestMethod.TCP)) }
-        save()
+        persist()
     }
 
     fun addNode(node: ProxyNode) {
@@ -319,12 +340,12 @@ class SkynetStore(
                 latencyStatuses = it.latencyStatuses + (node.id to (node.latencyMs?.let { ms -> LatencyStatus.Reachable(ms) } ?: LatencyStatus.Untested))
             )
         }
-        save()
+        persist()
     }
 
     fun updateNode(updated: ProxyNode) {
         _state.update { it.copy(nodes = it.nodes.map { node -> if (node.id == updated.id) updated else node }) }
-        save()
+        persist()
     }
 
     fun deleteNode(node: ProxyNode) {
@@ -336,12 +357,23 @@ class SkynetStore(
                 latencyStatuses = it.latencyStatuses - node.id
             )
         }
-        save()
+        persist()
     }
 
     fun importNodes(rawText: String, groupName: String = "Default"): SubscriptionParseResult {
         val parsed = SubscriptionParser.parse(rawText, groupName)
-        parsed.nodes.forEach { addNode(it) }
+        if (parsed.nodes.isEmpty()) return parsed
+        _state.update {
+            val nodes = it.nodes + parsed.nodes
+            it.copy(
+                nodes = nodes,
+                selectedNodeId = it.selectedNodeId ?: nodes.firstOrNull()?.id,
+                latencyStatuses = it.latencyStatuses + parsed.nodes.associate { node ->
+                    node.id to (node.latencyMs?.let { ms -> LatencyStatus.Reachable(ms) } ?: LatencyStatus.Untested)
+                }
+            )
+        }
+        persist()
         return parsed
     }
 
@@ -358,7 +390,7 @@ class SkynetStore(
                 latencyStatuses = it.latencyStatuses + parsed.nodes.associate { node -> node.id to LatencyStatus.Untested }
             )
         }
-        save()
+        persist()
         return parsed.nodes.size
     }
 
@@ -376,7 +408,7 @@ class SkynetStore(
                 selectedNodeId = if (nodes.any { node -> node.id == it.selectedNodeId }) it.selectedNodeId else nodes.firstOrNull()?.id
             )
         }
-        save()
+        persist()
         return parsed.nodes.size
     }
 
@@ -389,7 +421,7 @@ class SkynetStore(
                 selectedNodeId = if (nodes.any { node -> node.id == it.selectedNodeId }) it.selectedNodeId else nodes.firstOrNull()?.id
             )
         }
-        save()
+        persist()
     }
 
     suspend fun testLatency(node: ProxyNode) {
@@ -405,7 +437,7 @@ class SkynetStore(
                 }
             )
         }
-        save()
+        persist()
     }
 
     suspend fun testAllLatency() {
@@ -434,22 +466,22 @@ class SkynetStore(
             if (finalIdx >= 0 && rule.type != RuleType.Final) rules.add(finalIdx, rule) else rules.add(rule)
             it.copy(rules = rules)
         }
-        save()
+        persist()
     }
 
     fun updateRule(rule: RoutingRule) {
         _state.update { it.copy(rules = it.rules.map { r -> if (r.id == rule.id) rule else r }) }
-        save()
+        persist()
     }
 
     fun toggleRule(rule: RoutingRule) {
         _state.update { it.copy(rules = it.rules.map { r -> if (r.id == rule.id) r.copy(isEnabled = !r.isEnabled) else r }) }
-        save()
+        persist()
     }
 
     fun deleteRule(rule: RoutingRule) {
         _state.update { it.copy(rules = it.rules.filter { r -> r.id != rule.id }) }
-        save()
+        persist()
     }
 
     fun applyRawConfig(rawText: String): Int {
@@ -465,13 +497,13 @@ class SkynetStore(
                 )
             )
         }
-        save()
+        persist()
         return parsed.rules.size
     }
 
     fun resetRulesToDefault() {
         _state.update { it.copy(rules = ConfigParser.defaultRules) }
-        save()
+        persist()
     }
 
     fun exportJSONBackup(): String = ConfigParser.exportJSON(snapshot())
@@ -490,7 +522,7 @@ class SkynetStore(
                 latencyStatuses = nodes.associate { n -> n.id to (n.latencyMs?.let { ms -> LatencyStatus.Reachable(ms) } ?: LatencyStatus.Untested) }
             )
         }
-        save()
+        persist()
     }
 }
 

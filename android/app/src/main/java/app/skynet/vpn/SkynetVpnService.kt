@@ -114,7 +114,11 @@ class SkynetVpnService : VpnService() {
             try {
                 while (running.get()) {
                     val packet = EngineNative.pull(handle)
-                    if (packet != null && packet.isNotEmpty()) output.write(packet)
+                    if (packet != null && packet.isNotEmpty()) {
+                        output.write(packet)
+                    } else if (running.get()) {
+                        Thread.sleep(8)
+                    }
                 }
             } catch (_: Exception) {
                 if (running.get()) stopTunnel(TunnelFailure.PacketIO, failed = true)

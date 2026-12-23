@@ -32,9 +32,8 @@ import app.skynet.core.StoreState
 @Composable
 fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Modifier) {
     var query by remember { mutableStateOf("api.github.com") }
-    val result = if (query.isBlank()) null else store.evaluateRule(query)
-    val rules = state.rules.filter {
-        query.isBlank() || it.formattedLine.contains(query, true) || it.comment.contains(query, true) || true
+    val result = remember(query, state.rules, state.routingMode, state.settings.activeScene) {
+        if (query.isBlank()) null else store.evaluateRule(query)
     }
     Column(
         modifier = modifier.fillMaxSize().background(CanvasColor).padding(16.dp),
@@ -54,27 +53,37 @@ fun ConfigScreen(store: SkynetStore, state: StoreState, modifier: Modifier = Mod
         SkyCard(Modifier.fillMaxWidth(), 14.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Offline rule preview", fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Domain or IP") })
+                OutlinedTextField(
+                    query,
+                    { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Domain or IP") },
+                    singleLine = true
+                )
                 result?.let {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PolicyBadge(it.policy)
-                        Text(it.ruleSummary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        Text(it.ruleSummary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, maxLines = 1)
                     }
-                    Text(it.reason, color = Color.Gray, fontSize = 12.sp)
+                    Text(it.reason, color = Color.Gray, fontSize = 12.sp, maxLines = 2)
                 }
             }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
             items(state.rules, key = { it.id }) { rule ->
-                SkyCard(Modifier.fillMaxWidth(), 10.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(checked = rule.isEnabled, onCheckedChange = { store.toggleRule(rule) })
-                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                            Text("${rule.type.raw} ${rule.value}".trim(), fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-                            if (rule.comment.isNotEmpty()) Text(rule.comment, color = Color.Gray, fontSize = 11.sp)
-                        }
-                        PolicyBadge(rule.policy)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CardColor)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Switch(checked = rule.isEnabled, onCheckedChange = { store.toggleRule(rule) })
+                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                        Text("${rule.type.raw} ${rule.value}".trim(), fontFamily = FontFamily.Monospace, fontSize = 13.sp, maxLines = 1)
+                        if (rule.comment.isNotEmpty()) Text(rule.comment, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
                     }
+                    PolicyBadge(rule.policy)
                 }
             }
         }

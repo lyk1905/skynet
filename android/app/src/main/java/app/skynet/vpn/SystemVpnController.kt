@@ -3,7 +3,9 @@ package app.skynet.vpn
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import app.skynet.core.ConnectionState
 import app.skynet.core.TunnelConfigurationPayload
@@ -12,6 +14,23 @@ import app.skynet.core.TunnelFailure
 import kotlinx.coroutines.delay
 
 class SystemVpnController(private val context: Context) : TunnelControlling {
+    @Volatile private var cachedVpnActive = false
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+
+    init {
+        refreshVpnCache()
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .build()
+        connectivity?.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { cachedVpnActive = true }
+            override fun onLost(network: Network) { refreshVpnCache() }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) cachedVpnActive = true
+            }
+        })
+    }
+
     override val connectedDateMillis: Long?
         get() = if (state == ConnectionState.Connected) VpnRuntime.connectedAtMillis else null
 
@@ -87,8 +106,13 @@ class SystemVpnController(private val context: Context) : TunnelControlling {
     }
 
     fun isSystemVpnActive(): Boolean {
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        return manager.allNetworks.any { network ->
+        refreshVpnCache()
+        return cachedVpnActive
+    }
+
+    private fun refreshVpnCache() {
+        val manager = connectivity ?: return
+        cachedVpnActive = manager.allNetworks.any { network ->
             manager.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         }
     }
