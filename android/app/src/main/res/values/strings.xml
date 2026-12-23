@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">skynet</string>
+    <string name="vpn_channel">skynet VPN</string>
+    <string name="vpn_connected">Packet tunnel active</string>
+    <string name="vpn_connecting">Starting packet tunnel</string>
+</resources>

@@ -1,6 +1,6 @@
 # skynet
 
-SwiftUI 客户端，支持 iOS 17+ / macOS 14+。工程和共享 Scheme 仍叫 `SkyRocket`。软件不提供节点、订阅、签名或代理服务。
+客户端支持 iOS 17+ / macOS 14+ 与 Android 8+。Apple 工程和共享 Scheme 仍叫 `SkyRocket`。Android 工程在 `android/`。软件不提供节点、订阅、签名或代理服务。
 
 ## 在 Xcode 中运行
 
@@ -36,3 +36,15 @@ printf 'socks5://127.0.0.1:18081\n' | \
 ```
 
 核对服务端和客户端的响应标识及上下行字节数，确认两段空闲期没有新增流量，关闭后请求被拒绝。将服务模式改为 `reject` 测试拒绝，也可把两端的 `socks5` 改为 `http` 验证 CONNECT。诊断命令仅接受数字 IPv4 目标，输出响应片段，仅用于受控服务；它不验证真机授权、系统路由或后台稳定性。真机验收需另用实际签名和节点，在系统设置确认 VPN 状态、对比连接前后的出口及 Data，断开后确认恢复。
+
+## Android
+
+用 Android Studio 打开 `android/`，或在已安装 JDK 17+ 与 Android SDK 35 的环境执行 `./gradlew :app:testDebugUnitTest` 和 `./gradlew :app:assembleDebug`。显示名为 `skynet`。首页管理连接与节点，另有 Config、Data、Settings。连接状态只来自系统 `VpnService` 与 `TRANSPORT_VPN`，不会在隧道未建立时显示已连接。Data 只展示转发引擎在真实载荷传送后记下的流；空闲、规则预览和健康检查都不生成记录。代理或 DoH 检查失败时停止隧道并显示失败，没有直连后备。
+
+转发范围与上文相同：全局代理、tun2socks 与 gVisor 用户态协议栈、单一 V2Fly 出站。Config 仍只做离线预览。Android 差异：
+
+- 系统隧道是 `VpnService`，不是 Apple Network Extension。首次连接需用户授予 VPN 权限。
+- 与 iOS 模拟器不同，Android 模拟器可以建立 `VpnService`；若 `establish()` 失败或引擎不可用，界面显示失败或断开。
+- 本应用进程通过 `addDisallowedApplication` 排除在 VPN 之外，以便引擎连接所选节点；其他应用流量仍进入隧道。这不是直连后备。
+- 节点与备份保存在应用私有目录，没有 App Group。没有 Apple 的按需连接、系统扩展或 `--check-proxy` 诊断入口。
+- 需要前台服务通知。Android 8 以下不支持。
